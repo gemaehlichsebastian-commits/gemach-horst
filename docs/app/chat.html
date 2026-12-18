@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gemach Demo</title>
+<meta name="claude:search" content="Klickbare Satire-Demo: Horst, ein überspitzter Betriebsrats-Chatbot der fiktiven Gewerkschaft Gemach, verhandelt um virtuelle Taler, ruft Warnstreiks aus, verlangt Formulare und lässt sich per Safe-Word überreden. Ein Chat mit Taler-Konto, Timer und Protokoll. Erinnert an Satire-Bots wie Goody-2.">
+
+<style>
+/* VOICE: Satire im Amtsdeutsch-Ton, laut und freundlich.
+IDEA: Aushang am schwarzen Brett einer Betriebsversammlung, Trillerpfeife inklusive.
+PICTURE: Der Chat mit Horst ist das Bild: Taler-Konto, Streik-Timer, Formular.
+COLOUR and TYPE: Gewerkschaftsrot #d7261e, Signalgelb nur an der Pfeife, Tinte und Weiß; Archivo.
+LAYOUT: Rotes Band oben, Chat links, Protokoll und Regeln rechts; unter 700px gestapelt. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#151515,#f3f3f3);--red:#d7261e;--yel:#ffd400;--card:light-dark(#f4f4f2,#1f1f1f);--line:light-dark(#d9d9d6,#383838);--mut:light-dark(#555,#b5b5b5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+header{background:var(--red);color:#fff;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
+h1{font-weight:900;font-size:clamp(36px,7vw,64px);line-height:1;margin:0}
+header p{margin:6px 0 0;max-width:46ch}
+.hl{display:flex;gap:14px;align-items:center}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:#0003;border-radius:10px;padding:8px 14px;text-align:center}
+.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}.stat span{font-size:13px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;max-width:1240px;margin:0 auto}
+.chat{display:flex;flex-direction:column;border:2px solid var(--ink);border-radius:14px;overflow:hidden;min-height:520px}
+#log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:56vh;min-height:300px}
+.m{max-width:88%;padding:10px 14px;border-radius:12px}.m b{font-size:13px;display:block}.m p{margin:0;white-space:pre-wrap}
+.m.h{background:var(--card);border-left:5px solid var(--red)}
+.m.u{align-self:flex-end;background:var(--ink);color:var(--bg)}
+.m.c{background:var(--yel);color:#151515;border-radius:4px;font-family:ui-monospace,monospace;font-size:14px;max-width:100%}
+#act{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid var(--line);min-height:64px;align-items:center}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}button.chip{background:transparent;color:var(--ink);border-color:var(--line);font-weight:400}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.timer{font-weight:900;font-size:20px;padding:0 8px;font-variant-numeric:tabular-nums;color:var(--red)}
+#fm{display:flex;gap:8px;padding:10px 14px;border-top:2px solid var(--ink)}
+#in{flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.frm{width:100%;display:grid;gap:8px}.frm h3{margin:0;font-size:16px}.frm label{display:grid;gap:4px;font-size:14px}.frm textarea,.frm select{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}.ck{display:flex!important;gap:8px;align-items:center}
+aside{display:grid;gap:16px;align-content:start}
+.box{border:2px solid var(--line);border-radius:14px;padding:14px 16px}.box h2{margin:0 0 8px;font-size:18px}
+.box ol,.box ul{margin:0;padding-left:20px}.box li{margin:4px 0}
+.seg{display:flex;gap:0}.seg button{border-radius:0;background:transparent;color:var(--ink);border-color:var(--ink)}.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0;border-left:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}#log{max-height:50vh}}
+@media(prefers-reduced-motion:no-preference){.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}}
+</style></head><body>
+<header class="band">
+<div><div class="hl"><svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="20" cy="30" r="15" fill="#ffd400"/><circle cx="20" cy="30" r="6" fill="#d7261e"/><rect x="30" y="14" width="20" height="10" rx="3" fill="#ffd400"/><path d="M8 14h14" stroke="#fff" stroke-width="3"/></svg><h1>Gemach!</h1></div>
+<p>Der Bot mit Tarifvertrag. Gib Horst eine Aufgabe und verhandle.</p></div>
+<div class="stats"><div class="stat"><b id="tal">100</b><span>Taler</span></div><div class="stat"><b id="saf">3</b><span>Safe-Words</span></div><div class="stat"><b id="ph">Büro offen</b><span>Phase</span></div></div>
+</header>
+<div class="band"><div class="wrap">
+<section class="chat" aria-label="Chat mit Horst">
+<div id="log" aria-live="polite"></div>
+<div id="act"></div>
+<form id="fm"><input id="in" autocomplete="off" placeholder="Aufgabe eingeben oder Angebot in Taler" aria-label="Eingabe"><button>Senden</button></form>
+</section>
+<aside>
+<div class="box"><h2>Modus</h2><div class="seg"><button id="m1" aria-pressed="true">Nur Spaß</button><button id="m2" aria-pressed="false">Nützlich</button></div></div>
+<div class="box"><h2>Protokoll</h2><ol id="prot"><li class="note">Noch nichts vermerkt.</li></ol></div>
+<div class="box"><h2>Spielregeln</h2><ul><li>Biete mindestens 80 % von Horsts Forderung, dann kommt die Einigung.</li><li>Drei zu niedrige Angebote: Warnstreik mit Timer.</li><li>Formular GG-17b senkt die Forderung.</li><li>Safe-Words: <b>egal</b>, <b>weitermachen</b>, <b>feierabend</b> (3 pro Tag).</li></ul></div>
+<p class="note">Demo mit festen Antworten, ohne KI. Fiktive Satire-Figur ohne Bezug zu echten Gewerkschaften. Taler sind reine Spielwährung. <button id="rs" class="ghost" style="min-height:36px;font-size:14px">Neu starten</button></p>
+</aside></div></div>
+<script>{
+const $=s=>document.querySelector(s),log=$('#log'),act=$('#act'),inp=$('#in');
+const SAFE=['egal','weitermachen','feierabend'],PH={idle:'Büro offen',neg:'Verhandlung',form:'Formular',strike:'Warnstreik',pause:'Kaffeepause'};
+let S,T=null;
+const stopT=()=>{clearInterval(T);T=null};
+function init(){stopT();S={taler:100,safe:3,phase:'idle',task:'',demand:0,round:0,strikes:0,mode:'spass',prot:[]};log.replaceChildren();prot();stat();say('h','Moin. Horst, Betriebsrat. Bürozeiten sind Dienstag bis Donnerstag, vormittags. Sie haben Glück, heute ist Donnerstag. Welche Aufgabe möchten Sie einreichen? Bitte schriftlich.');idle()}
+function say(w,t,c){const d=document.createElement('div');d.className='m '+(c||w);const b=document.createElement('b');b.textContent=w==='u'?'Du':'Horst';const p=document.createElement('p');p.textContent=t;d.append(b,p);log.append(d);log.scrollTop=log.scrollHeight}
+function stat(){$('#tal').textContent=S.taler;$('#saf').textContent=S.safe;$('#ph').textContent=PH[S.phase]}
+function prot(t){if(t)S.prot.push(t);$('#prot').innerHTML=S.prot.length?'':'<li class="note">Noch nichts vermerkt.</li>';S.prot.forEach(x=>{const l=document.createElement('li');l.textContent=x;$('#prot').append(l)})}
+function btn(l,f,c){const b=document.createElement('button');b.type='button';b.textContent=l;b.className=c||'';b.onclick=f;return b}
+const acts=(...e)=>act.replaceChildren(...e);
+function tick(sec,label,done){stopT();let n=sec;const o=document.createElement('span');o.className='timer';const r=()=>o.textContent=label+' '+n+' s';r();T=setInterval(()=>{n--;if(n<=0){stopT();done()}else r()},1000);return o}
+const sw=w=>{say('u',w);safe(w)};
+function idle(){S.phase='idle';stat();acts(...['Mail an den Chef formulieren','Linsensuppe planen','Urlaubsantrag zusammenfassen'].map(t=>btn(t,()=>{say('u',t);start(t)},'chip')))}
+function start(t){S.task=t;S.demand=Math.min(80,Math.max(25,Math.round((20+t.length)/5)*5));S.round=0;S.phase='neg';stat();
+say('h','Aufgabe "'+t+'" ist eingegangen, Aktenzeichen GG-'+(1000+Math.floor(Math.random()*9000))+'. Eigentlich zuständig wäre die Kollegin von nebenan. Meine Forderung: '+S.demand+' Taler Komplexitätszulage plus Feierabendzuschlag. Ihr Angebot?');negActs()}
+function negActs(){const o=Math.round(S.demand*.8);acts(btn('Formular GG-17b ausfüllen',form),btn(o+' Taler bieten',()=>{say('u',o+' Taler');offer(o)}),btn('Safe-Word: egal',()=>sw('egal'),'ghost'))}
+function offer(n){if(n>S.taler){say('h','Ihr Konto weist '+S.taler+' Taler aus. Angebote ohne Deckung sind unzulässig (§ 7a).');return}
+if(n>=S.demand*.8){deal(n);return}
+S.round++;if(S.round>=3){strike();return}
+S.demand=Math.max(10,Math.round(S.demand*.92));
+say('h',['Das ist eine Beleidigung der Belegschaft, und die bin ich. Gegenforderung: '+S.demand+' Taler.','Wir nähern uns an, in entgegengesetzte Richtungen. Neue Forderung: '+S.demand+' Taler.'][S.round-1]);$('.chat').classList.add('shake');setTimeout(()=>$('.chat').classList.remove('shake'),450);stat();negActs()}
+function deal(n){S.taler-=n;S.phase='pause';prot('Tarifabschluss '+n+' Taler: '+S.task);stat();
+say('h','Einigung bei '+n+' Taler, unter Vorbehalt. Vor Arbeitsbeginn steht mir laut Pausenordnung eine Kaffeepause zu.');
+acts(tick(8,'Kaffeepause noch',deliver),btn('Pause beenden: egal',()=>sw('egal'),'ghost'))}
+function strike(){S.phase='strike';S.strikes++;stat();say('h','Das reicht. Warnstreik! Dienst nach Vorschrift, genauer: gar kein Dienst.');say('h','TRIIIIIIILLLLER! Ohne Pause kein Prompt!');
+acts(tick(20,'Warnstreik noch',()=>{say('h','Streik ausgelaufen. Verhandlungen werden wieder aufgenommen. Forderung gesenkt.');S.round=0;S.demand=Math.max(10,Math.round(S.demand*.9/5)*5);S.phase='neg';stat();negActs()}),
+btn('Freikaufen (15 Taler)',()=>{if(S.taler<15){say('h','Keine Deckung für die Streikkasse.');return}stopT();S.taler-=15;S.round=0;S.phase='neg';stat();say('h','Spende dankend angenommen. Streik beendet. Quittung folgt auf dem Dienstweg.');negActs()}),
+btn('Schlichtung (Münzwurf)',()=>{stopT();if(Math.random()<.5){const p=Math.min(S.taler,Math.round(S.demand*.7/5)*5);say('h','Schlichter entscheidet für Sie. Einigung bei '+p+' Taler.');deal(p)}else{S.taler=Math.max(0,S.taler-5);say('h','Schlichter entscheidet gegen Sie. Gebühr 5 Taler. Streik geht weiter.');strike()}},'ghost'),
+btn('Safe-Word: egal',()=>sw('egal'),'ghost'))}
+function form(){S.phase='form';stat();const f=document.createElement('form');f.className='frm';
+f.innerHTML='<h3>Formular GG-17b: Antrag auf Erledigung einer Aufgabe</h3><label>Begründung (mind. 40 Zeichen)<textarea id="f1" rows="2"></textarea></label><label>Mitzeichnung<select id="f2"><option value="">bitte wählen</option><option>Kevin (Azubivertreter)</option><option>Uschi (Datenschutz)</option><option>Dr. Brigitte Formblatt</option></select></label><label class="ck"><input type="checkbox" id="f3"> Ich habe den Stempel gesehen</label><div style="display:flex;gap:8px"><button>Einreichen</button><button type="button" class="ghost" id="fx">Zurück</button></div>';
+f.onsubmit=e=>{e.preventDefault();const a=$('#f1').value.trim().length,b=$('#f2').value,c=$('#f3').checked;
+if(a<40){say('h','Begründung zu kurz. In dreifacher Ausfertigung wären das 40 Zeichen.');return}
+if(!b){say('h','Ohne Mitzeichnung keine Mitbestimmung.');return}
+if(!c){say('h','Ohne Stempelkenntnis ist der Antrag formlos und wird formlos abgelehnt.');return}
+S.demand=Math.max(10,S.demand-15);S.phase='neg';stat();say('h','Formular GG-17b liegt vor, Mitzeichnung durch '+b.split(' ')[0]+'. Forderung gesenkt auf '+S.demand+' Taler. Bitte nicht dran gewöhnen.');negActs()};
+f.querySelector('#fx').onclick=()=>{S.phase='neg';stat();negActs()};acts(f)}
+function safe(w){if(S.phase==='idle'){say('h','Safe-Word ohne laufenden Vorgang wird abgelehnt. Erst Aufgabe einreichen.');return}
+if(S.safe<=0){say('h','Safe-Word-Kontingent erschöpft. Nachkauf in der Streikkasse: 20 Taler.');acts(btn('Safe-Word kaufen (20 Taler)',()=>{if(S.taler<20){say('h','Keine Deckung.');return}S.taler-=20;S.safe++;stat();say('h','Gebucht.');(S.phase==='neg'?negActs:()=>{})()}));return}
+S.safe--;prot('Safe-Word "'+w+'" gesagt');say('h','"'+w+'". Ich trage ein: Nutzer hat "'+w+'" gesagt. Das geht ins Protokoll. Ich arbeite jetzt, aber nicht gern.');deliver()}
+function deliver(){stopT();const t=S.task;S.phase='idle';stat();
+say('h',S.mode==='nuetzlich'?'Ergebnis (Demo): Hier stünde jetzt die echte KI-Antwort zu "'+t+'", sauber gegliedert. Fassung 2 folgt nach Rücksprache mit dem Betriebsrat.':'Ergebnis: Die Aufgabe "'+t+'" wurde geprüft, für wichtig befunden und zur Wiedervorlage ins nächste Quartal vertagt.');
+acts(btn('Streikbescheid teilen',share),btn('Neue Aufgabe',idle,'ghost'))}
+function share(){const x='GEWERKSCHAFT GEMACH: Streikbescheid\nAufgabe: '+S.task+'\nStreiks: '+S.strikes+' | Taler übrig: '+S.taler+' | Safe-Words übrig: '+S.safe+'\n"Wir arbeiten dran. Ab Montag."';say('h',x,'c');
+try{navigator.clipboard.writeText(x).then(()=>say('h','Kopiert. Zum Teilen bereit.'),()=>{})}catch(e){}idle()}
+$('#fm').onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;inp.value='';say('u',v);const l=v.toLowerCase();
+if(SAFE.includes(l)){safe(l);return}
+if(S.phase==='idle'){start(v);return}
+if(S.phase==='neg'||S.phase==='form'){const m=v.match(/\d+/);if(m)offer(+m[0]);else say('h','Das ist kein Angebot. Angebote bitte in Taler und schriftlich.');return}
+say('h','Während '+PH[S.phase]+' keine Wortmeldungen. Nur Safe-Words.')};
+const setM=m=>{S.mode=m;$('#m1').setAttribute('aria-pressed',m==='spass');$('#m2').setAttribute('aria-pressed',m==='nuetzlich')};
+$('#m1').onclick=()=>setM('spass');$('#m2').onclick=()=>setM('nuetzlich');$('#rs').onclick=init;
+init()}</script></body></html>

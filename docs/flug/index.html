@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Horst Flug – Dienst nach Vorschrift in der Luft</title>
+<meta name="claude:search" content="Browser-Flugspiel in 3D: Man fliegt ein kleines Propellerflugzeug über Hügel, sammelt Taler und fliegt an Werbetafeln und Zeppelinen vorbei. Der gemütliche Betriebsrat Horst unterbricht den Flug mit Kaffeepausen, Warnstreiks, Formularen und einem Generalstreik, der scheitert. Satire in Low-Poly-Optik, ähnlich einem Arcade-Flugsimulator im Browser.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd8ff;font-family:system-ui,Segoe UI,Arial,sans-serif;color:#222;touch-action:none;user-select:none}
+canvas{display:block}
+#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+#hud div{background:rgba(255,255,255,.85);border-radius:8px;padding:4px 9px;font-size:13px;font-weight:600}
+#hud small{font-weight:400;color:#555}
+#horst{position:fixed;left:8px;bottom:8px;display:flex;align-items:flex-end;gap:8px;max-width:min(560px,92vw);pointer-events:none}
+#hface{width:92px;height:101px;background:#fff;border:3px solid #333;border-radius:12px;flex:none}
+#bubble{background:#fff;border:3px solid #333;border-radius:14px;padding:8px 12px;font-size:15px;line-height:1.3;min-height:40px;opacity:0;transition:opacity .25s;position:relative}
+#bubble.on{opacity:1}
+#bubble b{display:block;font-size:11px;letter-spacing:.06em;color:#b33;margin-bottom:2px}
+#hface .shake{animation:sh .12s infinite}
+@keyframes sh{0%{transform:translate(0,0)}25%{transform:translate(-1.5px,1px)}50%{transform:translate(1.5px,-1px)}75%{transform:translate(-1px,-1px)}100%{transform:translate(0,0)}}
+#evbar{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:#d6401f;color:#fff;border-radius:10px;padding:8px 18px;font-weight:800;text-align:center;display:none;min-width:240px;box-shadow:0 4px 14px #0005}
+#evbar i{display:block;height:6px;background:#fff9;border-radius:3px;margin-top:6px;overflow:hidden}
+#evbar i u{display:block;height:100%;background:#fff;width:100%;text-decoration:none}
+#btns{position:fixed;right:8px;bottom:62px;display:flex;gap:8px}
+#act{position:fixed;right:8px;bottom:8px;display:flex;gap:6px}
+#act button{padding:7px 10px;font-size:13px;background:#fff}
+#mis{position:fixed;top:8px;right:8px;background:rgba(255,255,255,.9);border-radius:10px;padding:6px 10px;font-size:13px;max-width:230px;text-align:left;display:none;margin-top:44px;border:2px solid #333}
+#mis b{display:block;font-size:11px;color:#b33;letter-spacing:.05em}
+#arrow{display:inline-block;font-size:22px;transition:transform .1s;color:#d6401f}
+#neg{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);display:none;background:#fffbea;border:4px solid #333;border-radius:14px;padding:10px 14px;text-align:center;max-width:94vw;z-index:4}
+#neg .row{margin:6px 0 0}
+#hud{right:250px}
+#goal{position:fixed;top:84px;left:8px;background:rgba(255,255,255,.92);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;display:none;border:2px solid #333;z-index:2}
+.ci{border-top:1px solid #ccc;padding:6px 0;display:flex;gap:8px;align-items:center}.ci div{flex:1;font-size:13px}.ci button{padding:5px 9px;font-size:12px;white-space:nowrap}
+#catL h3{margin:10px 0 2px;font-size:14px}
+button{font:inherit;font-weight:700;border:3px solid #333;background:#ffd23f;border-radius:10px;padding:9px 14px;cursor:pointer}
+button:disabled{opacity:.4}
+#btns button{display:none}
+#big{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;font-size:min(14vw,110px);font-weight:900;color:#fff;text-shadow:0 0 0 #000,4px 4px 0 #b00,-3px -3px 0 #000;text-align:center;line-height:1}
+#big.on{display:flex;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+#toast{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;border-radius:8px;padding:6px 12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
+#toast.on{opacity:1}
+.ov{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:5}
+.card{background:#fffbea;border:4px solid #333;border-radius:16px;padding:18px 22px;max-width:min(520px,92vw);text-align:center;box-shadow:0 10px 30px #0008}
+.card h1{margin:0 0 4px;font-size:28px;line-height:1.1}
+.card p{margin:6px 0;font-size:14px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.sel{background:#fff}.sel.on{background:#ffd23f}
+.fine{font-size:11px;color:#666}
+#form .row button{font-size:13px}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div id="hSpeed">0 km/h</div><div id="hAlt">0 m</div>
+ <div>🪙 Taler: <span id="hTaler">100</span></div>
+ <div>🗣 Safe-Words: <span id="hSafe">3</span></div>
+ <div>👁 Sichtkontakte: <span id="hImp">0</span> <small>· Werbeeinnahmen (Spielgeld): <span id="hRev">0,00</span> €</small></div>
+ <div id="hMute" style="pointer-events:auto;cursor:pointer">🔊</div><div id="hCat" style="pointer-events:auto;cursor:pointer;background:#ffd23f">📖 Sketche</div>
+</div>
+<div id="goal"></div>
+<div class="ov" id="end"><div class="card" id="endC"></div></div>
+<div id="evbar"><span id="evtitle"></span><i><u id="evprog"></u></i></div>
+<div id="big"></div>
+<div id="toast"></div>
+<div id="horst">
+ <svg id="hface" viewBox="0 0 100 110">
+  <rect width="100" height="110" fill="#cfe8ff"/>
+  <path d="M8 110 Q8 88 50 88 Q92 88 92 110Z" fill="#f2a900"/>
+  <path d="M40 88 L50 100 L60 88Z" fill="#fff"/>
+  <ellipse cx="21" cy="56" rx="6" ry="9" fill="#f1c9a5" class="sk"/>
+  <ellipse cx="79" cy="56" rx="6" ry="9" fill="#f1c9a5" class="sk"/>
+  <ellipse id="hskin" cx="50" cy="56" rx="28" ry="33" fill="#f1c9a5"/>
+  <path id="hcap" d="M21 40 Q50 4 79 40 Z" fill="#c9381a"/><rect id="hband" x="19" y="38" width="62" height="6" rx="3" fill="#8f2511"/><g id="fur" style="display:none"><rect x="14" y="36" width="12" height="28" rx="6" fill="#9aa0a8"/><rect x="74" y="36" width="12" height="28" rx="6" fill="#9aa0a8"/></g>
+  <circle cx="50" cy="22" r="4" fill="#ffd23f"/>
+  <circle cx="39" cy="54" r="6" fill="#fff"/><circle cx="61" cy="54" r="6" fill="#fff"/>
+  <circle id="pl" cx="40" cy="55" r="2.6" fill="#222"/><circle id="pr" cx="60" cy="55" r="2.6" fill="#222"/>
+  <rect id="bl" x="31" y="44" width="16" height="4.5" rx="2" fill="#666" style="transform-box:fill-box;transform-origin:center"/>
+  <rect id="br" x="53" y="44" width="16" height="4.5" rx="2" fill="#666" style="transform-box:fill-box;transform-origin:center"/>
+  <ellipse cx="50" cy="65" rx="5" ry="6" fill="#e3ad88"/>
+  <ellipse id="mouth" cx="50" cy="80" rx="7" ry="2" fill="#5a1a14"/>
+  <path id="hmus" d="M26 72 Q38 62 50 70 Q62 62 74 72 Q66 82 50 74 Q34 82 26 72Z" fill="#8a8a8a"/>
+  <rect x="62" y="79" width="14" height="6" rx="3" fill="#ffd23f" stroke="#333" stroke-width="1"/>
+ </svg>
+ <div id="bubble"><b id="hname">HORST · GEWERKSCHAFT GEMACH</b><span id="btext"></span></div>
+</div>
+<div id="mis"><b>AUFTRAG</b><span id="misT"></span><br><span id="arrow">▲</span> <span id="misD"></span></div>
+<div id="neg"><b id="negT"></b><div class="row" id="negB"></div></div>
+<div id="act"><button data-a="stamp">🖋 Stempel (F)</button><button data-a="bread">🥐 Brötchen (B)</button><button data-a="roll">🌀 Rolle (Q)</button><button data-a="loop">⭕ Looping (L)</button><button data-a="horn">📯 Hupe (H)</button></div>
+<div id="btns"><button id="btnPay">Freikaufen (15 T)</button><button id="btnEgal">EGAL (3)</button></div>
+
+<div class="ov" id="cat"><div class="card" style="max-height:88vh;overflow:auto;text-align:left;max-width:min(660px,94vw)"><h1 style="font-size:22px">📖 Sketch-Verzeichnis</h1><p class="fine">Alles hier erscheint im Spiel von selbst (Sketche zufällig alle ca. 20–30 s). Mit den Knöpfen löst du es sofort aus oder fliegst direkt hin.</p><div id="catL"></div><div class="row"><button id="catX">Zurück ins Spiel</button></div></div></div>
+<div class="ov" id="form"><div class="card">
+ <h1>Formular GG-17b</h1><p><b>Fluganzeige in dreifacher Ausfertigung</b><br>Das Flugzeug fliegt währenddessen von selbst (§ 3 Autopilotordnung).</p>
+ <p><label><input type="checkbox" id="stamp"> Stempel gesehen</label></p>
+ <p>Mitzeichnung durch:</p>
+ <div class="row"><button data-m="Kevin">Kevin</button><button data-m="Uschi">Uschi</button><button data-m="Dr. Brigitte Formblatt">Dr. Brigitte Formblatt</button></div>
+ <p class="fine" id="formT">Frist: 12 s</p>
+</div></div>
+
+<div class="ov" id="start" style="display:flex"><div class="card">
+ <h1>✈ HORST FLUG</h1>
+ <p><b>Dienst nach Vorschrift in der Luft</b></p>
+ <p>Flieg übers Land, erledige Aufträge, stempel Werbung, wirf Brötchen, mach Kunstflug. Horst vom Betriebsrat redet mit.</p>
+ <div class="row"><button class="sel on" data-mode="block">Horst unterbricht</button><button class="sel" data-mode="rant">Nur aufregen</button></div>
+ <p class="fine" id="modeT">Pausen, Warnstreik, Formulare. Mit „Egal“ (3 Safe-Words) kommst du raus.</p>
+ <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px;font-size:13px;text-align:left;background:#fff;border-radius:10px;padding:8px 12px;border:2px solid #333"><b>🎯 Ziel · Sieg = 10 Tage bezahlter Urlaub 🏖</b>
+<label>Strecke <select id="sDist"><option value="3000">3 km</option><option value="6000" selected>6 km</option><option value="10000">10 km</option><option value="0">Endlos (kein Ziel)</option></select></label>
+<label>Taler-Ringe sammeln <select id="sCoins"><option value="8">8</option><option value="15" selected>15</option><option value="25">25</option></select></label>
+<label>Streiks erlaubt <select id="sStr"><option value="0">0</option><option value="1" selected>1</option><option value="3">3</option><option value="99">beliebig</option></select></label>
+<label>Kapitalisten-/Musk-Treffer erlaubt <select id="sHit"><option value="0">0 (Ausweichmeister)</option><option value="2" selected>2</option><option value="5">5</option></select></label></div>
+<button id="go" style="font-size:20px;margin-top:8px">Flug antreten</button>
+ <p class="fine">Steuerung: Pfeile / WASD · Shift schneller · Leertaste bremsen<br>F Stempel (Werbetafeln genehmigen) · B Brötchen abwerfen · Q Rolle · L Looping · H Hupe · E Egal · M Ton<br>Handy: Finger ziehen = steuern, Tasten unten rechts.</p>
+ <p class="fine">Im Spiel oben: „📖 Sketche“ zeigt, wo was passiert, und startet es auf Knopfdruck.</p><p class="fine">Fiktive Satire-Figuren. Satire auf Ämter, Gewerkschaftsdeutsch und Diplomatensprache, keine echten Personen. Alle Werbeanzeigen sind frei erfunden. Taler und Einnahmen sind reines Spielgeld.</p>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.random()*(b-a);
+const PK=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const sstep=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const MUSK={x:1500,z:1600};
+function groundH(x,z){
+  let h=Math.sin(x*0.0021)*Math.cos(z*0.0017)*55+Math.sin(x*0.0057+z*0.0043)*28+Math.sin(z*0.011-x*0.008)*10
+       +80*Math.max(0,Math.sin(x*0.0009+1.3)*Math.sin(z*0.0011+0.4))+14;
+  h=h*sstep(350,900,Math.hypot(x,z));
+  const dm=Math.hypot(x-MUSK.x,z-MUSK.z);if(dm<260)h+=330*Math.pow(1-dm/260,1.25);
+  return h;
+}
+/* ---------- Szene ---------- */
+const HOR=0xcfe6f7;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(HOR);
+scene.fog=new THREE.Fog(HOR,700,3300);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,1,6000);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+document.body.prepend(renderer.domElement);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const hemi=new THREE.HemisphereLight(0xdff0ff,0x6a8a4a,0.8);scene.add(hemi);
+const SUN=new THREE.Vector3(0.45,0.5,-0.75).normalize();
+const sun=new THREE.DirectionalLight(0xfff0c8,0.95);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+{const c=sun.shadow.camera;c.left=-320;c.right=320;c.top=320;c.bottom=-320;c.near=50;c.far=2400;sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.7;}
+scene.add(sun,sun.target);
+let waterTex=null;
+function noiseTex(lo,hi,rep){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),im=g.createImageData(128,128);
+  for(let i=0;i<128*128;i++){const v=lo+Math.random()*(hi-lo);im.data[i*4]=v;im.data[i*4+1]=v;im.data[i*4+2]=v;im.data[i*4+3]=255}
+  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=4;return t}
+function labelSprite(txt,col){const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,96);g.strokeStyle=col;g.lineWidth=10;g.strokeRect(5,5,246,86);g.fillStyle=col;g.font='900 54px Arial Black,Impact,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,128,50);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(34,13,1);return s}
+// Himmel
+const sky=new THREE.Mesh(new THREE.SphereGeometry(4600,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+  uniforms:{top:{value:new THREE.Color(0x2f78d0)},mid:{value:new THREE.Color(0x8cc4f0)},hor:{value:new THREE.Color(HOR)}},
+  vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 hor;varying float h;void main(){float t=clamp(h,0.,1.);vec3 c=mix(hor,mid,smoothstep(0.,.25,t));c=mix(c,top,smoothstep(.2,.9,t));gl_FragColor=vec4(c,1.);}'}));
+sky.renderOrder=-2;scene.add(sky);
+const sunSpr=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,230,1)');gr.addColorStop(.12,'rgba(255,245,200,.95)');gr.addColorStop(.3,'rgba(255,230,150,.35)');gr.addColorStop(1,'rgba(255,220,120,0)');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),fog:false,depthWrite:false,transparent:true}));s.scale.set(1100,1100,1);s.renderOrder=-1;scene.add(s);return s})();
+
+// Sterne + Tageszeit
+const glowMats=[];
+const stars=(()=>{const n=700,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=R(0,6.28),b=Math.acos(R(0.02,1)),r=4300;p[i*3]=Math.cos(a)*Math.sin(b)*r;p[i*3+1]=Math.cos(b)*r;p[i*3+2]=Math.sin(a)*Math.sin(b)*r}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+ const s=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2.4,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));s.renderOrder=-1;scene.add(s);return s})();
+const TOD=[[0,0x2f78d0,0x8cc4f0,0xcfe6f7,0.95,0.8,0xfff0c8],[.15,0x2f78d0,0x8cc4f0,0xcfe6f7,0.95,0.8,0xfff0c8],[.27,0x3a5ea8,0xf0a878,0xffd2a0,0.8,0.6,0xffb070],[.38,0x0c1530,0x1b2a58,0x3a3d6a,0.35,0.6,0x8899ff],[.62,0x0c1530,0x1b2a58,0x3a3d6a,0.35,0.6,0x8899ff],[.73,0x3a5ea8,0xf0a878,0xffd2a0,0.8,0.6,0xffb070],[.85,0x2f78d0,0x8cc4f0,0xcfe6f7,0.95,0.8,0xfff0c8],[1,0x2f78d0,0x8cc4f0,0xcfe6f7,0.95,0.8,0xfff0c8]];
+const cA=new THREE.Color(),cB=new THREE.Color(),cW=new THREE.Color(0xffffff);let nightK=0;
+function lerpC(t,k,i,j,f){cA.set(TOD[i][k]);cB.set(TOD[j][k]);t.copy(cA).lerp(cB,f)}
+function applyTOD(ph){
+  let i=0;while(i<TOD.length-2&&ph>TOD[i+1][0])i++;const j=i+1,f=clamp((ph-TOD[i][0])/(TOD[j][0]-TOD[i][0]),0,1);
+  const u=sky.material.uniforms;lerpC(u.top.value,1,i,j,f);lerpC(u.mid.value,2,i,j,f);lerpC(u.hor.value,3,i,j,f);
+  scene.background.copy(u.hor.value);scene.fog.color.copy(u.hor.value);
+  sun.intensity=TOD[i][4]+(TOD[j][4]-TOD[i][4])*f;hemi.intensity=TOD[i][5]+(TOD[j][5]-TOD[i][5])*f;lerpC(sun.color,6,i,j,f);
+  hemi.color.copy(u.mid.value).lerp(cW,.5);
+  const el=0.3+0.7*Math.cos(ph*Math.PI*2);SUN.set(0.45,el,-0.75).normalize();
+  nightK=clamp((0.25-el)/0.5,0,1);stars.material.opacity=nightK;sunSpr.visible=el>-0.05;
+  for(const m of glowMats)m.emissiveIntensity=nightK*1.3;
+}
+// Gelände
+{
+  const TS=6400,SEG=220;
+  const g=new THREE.PlaneGeometry(TS,TS,SEG,SEG);g.rotateX(-Math.PI/2);
+  const p=g.attributes.position,cols=new Float32Array(p.count*3),c=new THREE.Color();
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),z=p.getZ(i),h=groundH(x,z);p.setY(i,h);
+    const f=Math.sin(x*0.013)*Math.sin(z*0.011)+Math.sin(x*0.031+z*0.017)*.5; // Feldmuster
+    if(h<-1)c.set(0xd9c98a);
+    else if(h<2.5&&Math.hypot(x,z)>900)c.setHSL(0.13,0.45,0.62+R(-.02,.02));
+    else if(h<48){c.setHSL(f>0.35?0.19:0.27+f*0.03,0.5,0.34+f*0.05+R(-.02,.02));}
+    else if(h<88)c.setHSL(0.08,0.18,0.38+R(-.04,.04)+(h-48)*0.001);
+    else c.set(0xf4f6fa);
+    cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b;
+  }
+  g.setAttribute('color',new THREE.BufferAttribute(cols,3));g.computeVertexNormals();
+  const tm=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,map:noiseTex(215,255,300),flatShading:true,shininess:0}));tm.receiveShadow=true;scene.add(tm);
+  waterTex=noiseTex(180,255,90);const wm=new THREE.MeshPhongMaterial({color:0x2f86c9,map:waterTex,transparent:true,opacity:.84,shininess:90,specular:0x99ccff});
+  const w=new THREE.Mesh(new THREE.PlaneGeometry(TS,TS).rotateX(-Math.PI/2),wm);w.position.y=-3;scene.add(w);
+}
+// Landebahn, Kantine, Tower
+{
+  const c=document.createElement('canvas');c.width=64;c.height=512;const g=c.getContext('2d');
+  g.fillStyle='#444';g.fillRect(0,0,64,512);g.fillStyle='#fff';
+  for(let y=0;y<512;y+=64)g.fillRect(29,y+8,6,32);
+  g.fillRect(2,0,3,512);g.fillRect(59,0,3,512);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,3);
+  const r=new THREE.Mesh(new THREE.PlaneGeometry(34,640).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:t}));
+  r.position.y=0.5;r.receiveShadow=true;scene.add(r);
+  const k=new THREE.Mesh(new THREE.BoxGeometry(40,14,24),new THREE.MeshLambertMaterial({color:0xe8d9b0}));
+  k.position.set(60,7,-120);scene.add(k);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(44,2,28),new THREE.MeshLambertMaterial({color:0x9b3b2a}));roof.position.set(60,15,-120);scene.add(roof);
+  const d=new THREE.Mesh(new THREE.PlaneGeometry(36,8),new THREE.MeshBasicMaterial({map:adTex('KANTINE','GESCHLOSSEN · Betriebsversammlung','#fffbea','#b33')}));
+  d.position.set(39.9,10,-120);d.rotation.y=-Math.PI/2;scene.add(d);
+  const tw=new THREE.Mesh(new THREE.CylinderGeometry(3,4,34,8),new THREE.MeshLambertMaterial({color:0xffffff}));tw.position.set(-60,17,-60);scene.add(tw);
+  const tc=new THREE.Mesh(new THREE.CylinderGeometry(7,5,6,8),new THREE.MeshLambertMaterial({color:0x7fc8ff}));tc.position.set(-60,37,-60);scene.add(tc);
+}
+// Bäume (Nadel + Laub)
+{
+  const N=520,m=new THREE.InstancedMesh(new THREE.ConeGeometry(5,18,6),new THREE.MeshPhongMaterial({color:0x24603a,flatShading:true,shininess:0}),N);
+  const N2=420,m2=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(6,0),new THREE.MeshPhongMaterial({color:0x4f9a3a,flatShading:true,shininess:0}),N2);
+  const o=new THREE.Object3D();let n=0,n2=0;
+  while(n<N||n2<N2){const x=R(-2900,2900),z=R(-2900,2900),h=groundH(x,z);
+    if(h<3||h>55||Math.hypot(x,z)<500)continue;
+    if(h>28&&n<N){o.position.set(x,h+8,z);o.scale.setScalar(R(.8,1.7));o.rotation.y=R(0,3);o.updateMatrix();m.setMatrixAt(n++,o.matrix);}
+    else if(n2<N2){o.position.set(x,h+6,z);o.scale.setScalar(R(.7,1.5));o.updateMatrix();m2.setMatrixAt(n2++,o.matrix);}
+    else if(n<N){o.position.set(x,h+8,z);o.scale.setScalar(R(.8,1.7));o.updateMatrix();m.setMatrixAt(n++,o.matrix);}
+  }
+  m.castShadow=true;m2.castShadow=true;scene.add(m,m2);
+}
+// Dörfer
+const spinners=[];
+{
+  const HN=130,body=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshPhongMaterial({flatShading:true,shininess:0}),HN);
+  const roof=new THREE.InstancedMesh(new THREE.ConeGeometry(.78,.7,4).rotateY(Math.PI/4),new THREE.MeshPhongMaterial({color:0xb5432e,flatShading:true,shininess:0}),HN);
+  const o=new THREE.Object3D(),col=new THREE.Color();let n=0;
+  const wall=[0xf2e6c8,0xe9d7b0,0xf7f0e0,0xd9c9a3,0xf0d2c2];
+  for(let v=0;v<20&&n<HN;v++){
+    let cx,cz,h;do{cx=R(-2600,2600);cz=R(-2600,2600);h=groundH(cx,cz)}while(h<4||h>30||Math.hypot(cx,cz)<650);
+    for(let k=0;k<7&&n<HN;k++){
+      const x=cx+R(-70,70),z=cz+R(-70,70),hh=groundH(x,z);if(hh<2)continue;
+      const w=R(10,18),hgt=R(8,13),dd=R(10,16),ry=R(0,3.14);
+      o.position.set(x,hh+hgt/2,z);o.scale.set(w,hgt,dd);o.rotation.set(0,ry,0);o.updateMatrix();body.setMatrixAt(n,o.matrix);
+      col.set(PK(wall));body.setColorAt(n,col);
+      o.position.set(x,hh+hgt+3,z);o.scale.set(w*1.45,hgt*.55,dd*1.45);o.updateMatrix();roof.setMatrixAt(n,o.matrix);n++;
+    }
+  }
+  body.count=n;roof.count=n;body.castShadow=true;roof.castShadow=true;scene.add(body,roof);
+}
+// Windmühlen + Windräder
+function windmill(x,z){
+  const g=new THREE.Group(),h=groundH(x,z);
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(5,8,26,8),new THREE.MeshPhongMaterial({color:0xe9ddc0,flatShading:true}));t.position.y=13;g.add(t);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(7,8,8),new THREE.MeshPhongMaterial({color:0x8a3b25,flatShading:true}));cap.position.y=30;g.add(cap);
+  const bl=new THREE.Group();bl.position.set(0,26,-8);
+  for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(3,26,.6),new THREE.MeshPhongMaterial({color:0xf2e6c8}));b.rotation.z=i*Math.PI/2;b.position.set(Math.cos(i*Math.PI/2+Math.PI/2)*13,Math.sin(i*Math.PI/2+Math.PI/2)*13,0);b.rotation.z=i*Math.PI/2;bl.add(b);}
+  g.add(bl);spinners.push({o:bl,s:.8});g.position.set(x,h,z);g.rotation.y=R(0,6);scene.add(g);
+}
+function turbine(x,z){
+  const g=new THREE.Group(),h=groundH(x,z);
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2.4,70,8),new THREE.MeshPhongMaterial({color:0xf4f6f8,flatShading:true}));t.position.y=35;g.add(t);
+  const bl=new THREE.Group();bl.position.set(0,70,-3);
+  for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const b=new THREE.Mesh(new THREE.BoxGeometry(2,28,.5),new THREE.MeshPhongMaterial({color:0xffffff}));b.position.set(-Math.sin(a)*14,Math.cos(a)*14,0);b.rotation.z=a;bl.add(b);}
+  g.add(bl);spinners.push({o:bl,s:1.4+R(0,.6)});g.position.set(x,h,z);g.rotation.y=.6;scene.add(g);
+}
+for(let i=0;i<7;i++){let x,z,h;do{x=R(-2500,2500);z=R(-2500,2500);h=groundH(x,z)}while(h<4||h>35||Math.hypot(x,z)<600);windmill(x,z)}
+for(let i=0;i<12;i++){let x,z,h;do{x=R(-2500,2500);z=R(-2500,2500);h=groundH(x,z)}while(h<10||h>80||Math.hypot(x,z)<700);turbine(x,z)}
+// Wolken
+const clouds=[];
+{
+  const cm=new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:0,transparent:true,opacity:.95});
+  for(let i=0;i<55;i++){
+    const g=new THREE.Group();
+    for(let j=0;j<6;j++){const s=new THREE.Mesh(new THREE.IcosahedronGeometry(R(18,38),1),cm);s.position.set(R(-50,50),R(-6,10),R(-28,28));s.scale.y=.55;g.add(s);}
+    g.position.set(R(-3200,3200),R(260,430),R(-3200,3200));g.userData.sp=R(2,6);scene.add(g);clouds.push(g);
+  }
+}
+/* ---------- Werbung ---------- */
+function adTex(l1,l2,bg,fg,w=512,h=256){
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle=fg;g.lineWidth=8;g.strokeRect(8,8,w-16,h-16);
+  g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  let fs=h*0.3;g.font='900 '+fs+'px Arial Black,Impact,Arial,sans-serif';
+  while(g.measureText(l1).width>w-50&&fs>10){fs-=2;g.font='900 '+fs+'px Arial Black,Impact,Arial,sans-serif';}
+  g.fillText(l1,w/2,h*0.4);
+  fs=h*0.13;g.font='700 '+fs+'px Arial,sans-serif';
+  while(g.measureText(l2).width>w-50&&fs>8){fs-=1;g.font='700 '+fs+'px Arial,sans-serif';}
+  g.fillText(l2,w/2,h*0.74);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+}
+const ADS=[
+ ['KAFFEE-KOMBINAT','Pause ist Pflicht','#5a3320','#ffe6b3'],
+ ['BRÖTCHEN & CO.','Frisch. Ab Montag.','#ffd23f','#7a2f00'],
+ ['THERMOS-TREUHAND','Heiß bleibt heiß','#1f5f8b','#fff'],
+ ['STEMPEL24','Wir haben alles gesehen','#c9381a','#fff'],
+ ['SCHLAF AG','Ein Bett für jede Schicht','#2b2f5a','#ffd23f'],
+ ['FORMULAR-FIX','In dreifacher Ausfertigung','#f4f4f4','#1b6f3a'],
+ ['LINSEN-LOGISTIK','Wir liefern. Irgendwann.','#7a8f2a','#fff'],
+ ['ÄMTERBANK','Ihr Geld, unser Aktenzeichen','#0d4d3a','#e8f5ef'],
+ ['DEIN LOGO HIER','Werbefläche ab 1 € / Tag','#ffffff','#e0245e'],
+ ['GEWERKSCHAFT GEMACH','Wir arbeiten dran. Ab Montag.','#d6401f','#fff'],
+ ['PAUSEN-PORTAL','Noch 5 Min.','#222','#7CFC8a'],
+ ['WOLKEN-VERSICHERUNG','Fallschirm ist Ehrensache','#8fd3ff','#12304a']
+];
+const adObjs=[],stampables=[];
+const mkTex=i=>{const a=ADS[i%ADS.length];return adTex(a[0],a[1],a[2],a[3])};
+for(let i=0;i<20;i++){
+  let x,z,h;
+  if(i<6){x=(i%2?1:-1)*R(75,115);z=-R(100,500)+(-i*10);}
+  else{do{x=R(-2500,2500);z=R(-2500,2500);h=groundH(x,z);}while(h<2||h>60||Math.hypot(x,z)<500);}
+  const g=new THREE.Group();
+  const pm=new THREE.MeshPhongMaterial({color:0x555a60,flatShading:true});
+  for(const s of[-14,14]){const p=new THREE.Mesh(new THREE.BoxGeometry(2,36,2),pm);p.position.set(s,18,0);g.add(p);}
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(47,25,1.2),new THREE.MeshPhongMaterial({color:0x2a2d33}));fr.position.y=42;g.add(fr);
+  const b=new THREE.Mesh(new THREE.PlaneGeometry(44,22),new THREE.MeshBasicMaterial({map:mkTex(i)}));
+  b.position.set(0,42,.7);g.add(b);
+  const b2=b.clone();b2.position.z=-.7;b2.rotation.y=Math.PI;g.add(b2);
+  g.position.set(x,groundH(x,z),z);
+  g.rotation.y=i<6?(x>0?Math.PI/2:-Math.PI/2):R(0,6.28);
+  g.userData={cy:42,sz:26};
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);adObjs.push(g);stampables.push(g);
+}
+const blimps=[];
+for(let i=0;i<8;i++){
+  const ad=i===0?9:(i+3);
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshPhongMaterial({color:i===0?0xd6401f:0xe9e4d4,flatShading:true,shininess:30}));
+  body.scale.set(30,11,11);g.add(body);
+  const tex=mkTex(ad);
+  for(const s of[1,-1]){
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(36,12),new THREE.MeshBasicMaterial({map:tex}));
+    p.position.set(0,0,s*11.2);if(s<0)p.rotation.y=Math.PI;g.add(p);
+  }
+  const fm=new THREE.MeshPhongMaterial({color:0x444444});
+  for(const r of[0,Math.PI/2]){const f=new THREE.Mesh(new THREE.BoxGeometry(10,1,16),fm);f.position.x=-27;f.rotation.x=r;g.add(f);}
+  const gon=new THREE.Mesh(new THREE.BoxGeometry(10,4,5),fm);gon.position.set(4,-12,0);g.add(gon);
+  g.userData={cy:0,sz:30};
+  scene.add(g);
+  blimps.push({g,cx:R(-1500,1500),cz:R(-1500,1500),r:R(500,1000),a:R(0,6.28),w:(i%2?1:-1)*R(.02,.04),y:R(130,230)});
+  adObjs.push(g);stampables.push(g);
+}
+// Heißluftballons mit Werbung
+const hotb=[];
+{
+  const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+  const cs=['#e84b3c','#ffd23f','#3c8de8','#ffffff'];for(let i=0;i<16;i++){g.fillStyle=cs[i%4];g.fillRect(i*16,0,16,128)}
+  const st=new THREE.CanvasTexture(c);
+  for(let i=0;i<7;i++){
+    const gr=new THREE.Group();
+    const b=new THREE.Mesh(new THREE.SphereGeometry(16,16,12),new THREE.MeshPhongMaterial({map:st,flatShading:false,shininess:20}));b.position.y=22;b.scale.y=1.2;gr.add(b);
+    const k=new THREE.Mesh(new THREE.BoxGeometry(5,4,5),new THREE.MeshPhongMaterial({color:0x7a4a22}));gr.add(k);
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(22,11),new THREE.MeshBasicMaterial({map:mkTex(i+1),side:THREE.DoubleSide}));sg.position.y=-9;gr.add(sg);
+    gr.userData={cy:15,sz:20};
+    const x=R(-2000,2000),z=R(-2000,2000);gr.position.set(x,Math.max(groundH(x,z),0)+R(90,200),z);
+    scene.add(gr);hotb.push({g:gr,ph:R(0,6),y0:gr.position.y});adObjs.push(gr);stampables.push(gr);
+  }
+}
+
+function mkBoard(tex,x,z,ry){
+  const g=new THREE.Group(),pm=new THREE.MeshPhongMaterial({color:0x555a60,flatShading:true});
+  for(const s of[-14,14]){const p=new THREE.Mesh(new THREE.BoxGeometry(2,36,2),pm);p.position.set(s,18,0);g.add(p);}
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(47,25,1.2),new THREE.MeshPhongMaterial({color:0x2a2d33}));fr.position.y=42;g.add(fr);
+  const b=new THREE.Mesh(new THREE.PlaneGeometry(44,22),new THREE.MeshBasicMaterial({map:tex}));b.position.set(0,42,.7);g.add(b);
+  const b2=b.clone();b2.position.z=-.7;b2.rotation.y=Math.PI;g.add(b2);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  g.position.set(x,groundH(x,z),z);g.rotation.y=ry;g.userData={cy:42,sz:26,isBB:true};
+  scene.add(g);adObjs.push(g);stampables.push(g);return g;
+}
+// Hauptstadt
+const cityC=(()=>{let x,z,h,n=0;do{x=R(900,2300)*(Math.random()<.5?-1:1);z=R(-2300,-700);h=groundH(x,z);n++}while((h<4||h>28)&&n<500);return {x,z,y:Math.max(h,2)}})();
+{
+  const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');
+  const e=document.createElement('canvas');e.width=64;e.height=128;const ge=e.getContext('2d');
+  g.fillStyle='#8f98a6';g.fillRect(0,0,64,128);ge.fillStyle='#000';ge.fillRect(0,0,64,128);
+  for(let y=4;y<128;y+=10)for(let x=4;x<64;x+=10){const lit=Math.random()<.55;g.fillStyle=lit?'#ffe9a0':'#3b4350';g.fillRect(x,y,6,6);if(lit){ge.fillStyle='#ffd870';ge.fillRect(x,y,6,6)}}
+  const mat=new THREE.MeshPhongMaterial({map:new THREE.CanvasTexture(c),emissive:0xffffff,emissiveMap:new THREE.CanvasTexture(e),emissiveIntensity:0,flatShading:true,shininess:30});glowMats.push(mat);
+  const N=48,tw=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat,N),o=new THREE.Object3D();
+  for(let i=0;i<N;i++){const a=R(0,6.28),d=Math.sqrt(Math.random())*230,x=cityC.x+Math.cos(a)*d,z=cityC.z+Math.sin(a)*d,hh=R(28,60)+(1-d/230)*R(20,80),w=R(18,34);
+    o.position.set(x,cityC.y+hh/2,z);o.scale.set(w,hh,R(18,34));o.rotation.y=R(0,.4);o.updateMatrix();tw.setMatrixAt(i,o.matrix)}
+  tw.castShadow=true;scene.add(tw);
+  const nm=[['BUNDESAMT FÜR PAUSEN','Zuständig: niemand','#0d3b66','#fff'],['AMT FÜR ZUSTÄNDIGKEITSFRAGEN','Bitte Nummer ziehen','#f4f1de','#8a1c1c'],['MINISTERIUM FÜR WARTESCHLEIFEN','Ihr Anruf ist uns wichtig','#222','#7CFC8a']];
+  nm.forEach((a,i)=>mkBoard(adTex(a[0],a[1],a[2],a[3]),cityC.x+(i-1)*120,cityC.z+260,0));
+}
+// Pipeline
+let pipeP={x:0,z:-1100};
+{
+  const pm=new THREE.MeshPhongMaterial({color:0x9aa3ad,flatShading:true,shininess:40}),vm=new THREE.MeshPhongMaterial({color:0xd6401f});
+  const pts=[];for(let x=-2300;x<=2300;x+=60){const z=-1150+Math.sin(x*0.0017)*500;pts.push(new THREE.Vector3(x,Math.max(groundH(x,z),0)+3.5,z))}
+  const cg=new THREE.CylinderGeometry(2.4,2.4,60,10).rotateX(Math.PI/2);
+  for(let i=0;i<pts.length-1;i++){const m=new THREE.Mesh(cg,pm);m.position.copy(pts[i]).add(pts[i+1]).multiplyScalar(.5);m.lookAt(pts[i+1]);m.scale.z=pts[i].distanceTo(pts[i+1])/60;m.castShadow=true;scene.add(m);
+    if(i%8===0){const v=new THREE.Mesh(new THREE.TorusGeometry(3.2,.5,6,12),vm);v.position.copy(pts[i]);v.position.y+=3.6;scene.add(v)}}
+  pipeP={x:pts[20].x,z:pts[20].z};
+  mkBoard(adTex('GAS-SPEICHER: 100 %','Füllstand auf dem Papier. Kein Kommentar.','#10304a','#ffd23f'),pts[20].x,pts[20].z+40,0);
+  mkBoard(adTex('PIPELINE-PATENSCHAFT','Ihr Rohr hier. Ab Montag.','#f4f4f4','#0d4d3a'),pts[44].x,pts[44].z+40,0);
+}
+// Streikposten
+const pickets=[];
+{
+  const SG=['PAUSE JETZT!','§ 7a statt § 7b','Wir wollen Brötchen','Ohne Pause kein Prompt','Mehr Zuständigkeit!','Weniger Montag'];
+  const vest=new THREE.MeshPhongMaterial({color:0xff7a00}),skin=new THREE.MeshPhongMaterial({color:0xf1c9a5}),stick=new THREE.MeshPhongMaterial({color:0x6b4a2a}),hatm=new THREE.MeshPhongMaterial({color:0xc9381a});
+  for(let c=0;c<4;c++){const cx=(c%2?1:-1)*R(48,72),cz=-R(60,500);
+    for(let i=0;i<5;i++){const g=new THREE.Group();
+      const b=new THREE.Mesh(new THREE.CylinderGeometry(.7,.8,2.6,8),vest);b.position.y=1.3;g.add(b);
+      const hd=new THREE.Mesh(new THREE.SphereGeometry(.6,8,6),skin);hd.position.y=3;g.add(hd);
+      const hat=new THREE.Mesh(new THREE.ConeGeometry(.65,.6,8),hatm);hat.position.y=3.5;g.add(hat);
+      const st=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,4,5),stick);st.position.set(.9,3.2,0);g.add(st);
+      const sg=new THREE.Mesh(new THREE.PlaneGeometry(5,2.5),new THREE.MeshBasicMaterial({map:adTex(SG[(c*5+i)%6],'','#fff8d8','#b02010',256,128),side:THREE.DoubleSide}));sg.position.set(.9,5.2,0);g.add(sg);
+      g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+      g.position.set(cx+i*4,.4,cz+R(-6,6));g.rotation.y=(cx>0?-1:1)*1.4;scene.add(g);pickets.push({g,sg,ph:R(0,6)})}}
+}
+// Ringbahn
+const train={a:0,stop:false,cars:[],R0:470};
+{
+  const rm=new THREE.MeshPhongMaterial({color:0x666666});
+  for(let i=0;i<72;i++){const a=i/72*6.283,x=Math.cos(a)*train.R0,z=Math.sin(a)*train.R0;const m=new THREE.Mesh(new THREE.BoxGeometry(3,.4,16),rm);m.position.set(x,groundH(x,z)+.3,z);m.rotation.y=-a;scene.add(m)}
+  for(let k=0;k<6;k++){const g=new THREE.Group();
+    const b=new THREE.Mesh(new THREE.BoxGeometry(4.6,k===0?5:4.2,12),new THREE.MeshPhongMaterial({color:k===0?0xc9381a:(k%2?0xe8e4d8:0x2a6fb0),flatShading:true}));b.position.y=3;b.castShadow=true;g.add(b);
+    scene.add(g);train.cars.push(g)}
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(26,10),new THREE.MeshBasicMaterial({map:adTex('VERSPÄTUNG ca. 90 Min','Ursache: Pause','#222','#ffd23f'),side:THREE.DoubleSide}));sg.position.y=14;sg.visible=false;train.cars[0].add(sg);train.sign=sg;
+}
+/* ---------- Taler, Boost, Ringe, Picknicks ---------- */
+const coins=[];
+{
+  const gm=new THREE.TorusGeometry(7,1.8,8,18),mm=new THREE.MeshPhongMaterial({color:0xffc400,emissive:0x664400,shininess:80});
+  for(let i=0;i<46;i++){
+    let x,z;
+    if(i<10){x=R(-60,60);z=-R(80,900);}else{x=R(-2300,2300);z=R(-2300,2300);}
+    const m=new THREE.Mesh(gm,mm);m.position.set(x,Math.max(groundH(x,z),0)+R(25,130)+(i<10?30:0),z);scene.add(m);coins.push(m);
+  }
+}
+const boosts=[];
+{
+  const gm=new THREE.TorusGeometry(15,2,8,24),mm=new THREE.MeshBasicMaterial({color:0x35e0ff});
+  for(let i=0;i<10;i++){const x=R(-2000,2000),z=R(-2000,2000);const m=new THREE.Mesh(gm,mm);m.position.set(x,Math.max(groundH(x,z),0)+R(60,150),z);m.rotation.y=R(0,3);scene.add(m);boosts.push(m);}
+}
+const picnics=[];
+{
+  const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++){g.fillStyle=(x+y)%2?'#fff':'#d63a2a';g.fillRect(x*16,y*16,16,16)}
+  const bt=new THREE.CanvasTexture(c);
+  for(let i=0;i<7;i++){
+    let x,z,h;
+    if(i<2){x=(i?1:-1)*R(120,200);z=-R(200,700);h=0}
+    else{do{x=R(-2200,2200);z=R(-2200,2200);h=groundH(x,z)}while(h<3||h>40)}
+    const g2=new THREE.Group();
+    const bl=new THREE.Mesh(new THREE.PlaneGeometry(14,14).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:bt}));bl.position.y=.4;g2.add(bl);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(20,23,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.8}));ring.position.y=.6;g2.add(ring);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,90,6,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.35}));beam.position.y=45;g2.add(beam);
+    for(const [dx,dz] of [[-3,-2],[3,2],[0,4]]){const p=new THREE.Mesh(new THREE.SphereGeometry(1.4,6,5),new THREE.MeshLambertMaterial({color:PK([0xe9b04a,0xd9682e,0x3c8de8])}));p.position.set(dx,1.6,dz);g2.add(p);}
+    g2.position.set(x,Math.max(groundH(x,z),0),z);scene.add(g2);picnics.push({g:g2,x,z,y:g2.position.y,t:0});
+  }
+}
+// Ringe für Aufträge
+const ringPool=[];
+for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(18,2.2,8,28),new THREE.MeshBasicMaterial({color:0xff4fa0,transparent:true,opacity:.9}));m.visible=false;scene.add(m);ringPool.push(m)}
+// Luftballons (Betriebsausflug)
+const ballons=[];
+{const gm=new THREE.SphereGeometry(4,10,8);for(let i=0;i<34;i++){const m=new THREE.Mesh(gm,new THREE.MeshPhongMaterial({color:new THREE.Color().setHSL(Math.random(),.8,.55),shininess:90}));m.scale.y=1.2;m.visible=false;scene.add(m);ballons.push(m)}}
+// Vögel
+const birds=[];
+{
+  const wm=new THREE.MeshBasicMaterial({color:0x2a2a2a,side:THREE.DoubleSide});
+  for(let i=0;i<46;i++){
+    const g=new THREE.Group(),a=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1),wm),b=a.clone();
+    a.position.x=-1.1;b.position.x=1.1;const pa=new THREE.Group(),pb=new THREE.Group();pa.add(a);pb.add(b);g.add(pa,pb);
+    const cx=R(-1800,1800),cz=R(-1800,1800);
+    birds.push({g,pa,pb,cx,cz,r:R(80,260),a:R(0,6),w:R(.2,.45)*(i%2?1:-1),y:R(40,170),ph:R(0,6),pan:0});scene.add(g);
+  }
+}
+/* ---------- Hindernisse & Extras ---------- */
+function dollarTex(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='rgba(110,0,0,.6)';g.beginPath();g.arc(64,64,60,0,6.3);g.fill();g.fillStyle='#ffc400';g.font='900 100px Arial Black,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('$',64,70);return new THREE.CanvasTexture(c)}
+function xTex(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,128,128);g.strokeStyle='#fff';g.lineWidth=14;g.beginPath();g.moveTo(28,28);g.lineTo(100,100);g.moveTo(100,28);g.lineTo(28,100);g.stroke();return new THREE.CanvasTexture(c)}
+const dtex=dollarTex();
+const capRings=[],capis=[],cases=[],shields=[];
+const goldM=new THREE.MeshPhongMaterial({color:0xffc400,emissive:0x553300,shininess:90}),blackM=new THREE.MeshPhongMaterial({color:0x151515,flatShading:true}),skinM=new THREE.MeshPhongMaterial({color:0xf1c9a5});
+{
+  const tm=new THREE.MeshPhongMaterial({color:0x1a1a1a,emissive:0x660000,shininess:80});
+  for(let i=0;i<14;i++){const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.TorusGeometry(17,2.6,10,28),tm));
+    const d=new THREE.Sprite(new THREE.SpriteMaterial({map:dtex,transparent:true}));d.scale.set(14,14,1);g.add(d);
+    let x,z;if(i<4){x=R(-70,70);z=-R(250,900)}else{x=R(-2300,2300);z=R(-2300,2300)}
+    g.position.set(x,Math.max(groundH(x,z),0)+R(40,130),z);g.rotation.y=R(0,3);scene.add(g);capRings.push({g,cool:0})}
+  for(let i=0;i<8;i++){const g=new THREE.Group();
+    const coin=new THREE.Mesh(new THREE.CylinderGeometry(9,9,2.4,20).rotateX(Math.PI/2),goldM);coin.position.y=18;g.add(coin);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dtex,transparent:true}));sp.scale.set(12,12,1);sp.position.set(0,18,2);g.add(sp);
+    const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
+    add(new THREE.CylinderGeometry(.15,.15,9,4),blackM,0,9,0);
+    add(new THREE.CylinderGeometry(2.2,3.2,7,10),blackM,0,3.5,0);
+    add(new THREE.SphereGeometry(3,10,8),new THREE.MeshPhongMaterial({color:0x2a2a2a}),0,3,1);
+    add(new THREE.SphereGeometry(1.8,10,8),skinM,0,8.4,0);
+    add(new THREE.CylinderGeometry(1.6,1.7,3.4,10),blackM,0,11.2,0);
+    add(new THREE.CylinderGeometry(2.9,2.9,.3,12),blackM,0,9.6,0);
+    add(new THREE.CylinderGeometry(.18,.18,2,5).rotateX(Math.PI/2),new THREE.MeshPhongMaterial({color:0xddddcc}),.6,8,2.2);
+    g.scale.setScalar(1.5);g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+    const a=R(0,6.28),d=R(700,2200);g.position.set(Math.cos(a)*d,R(70,200),Math.sin(a)*d);scene.add(g);capis.push({g,a:R(0,6),respawn:0,coin})}
+  const cm=new THREE.MeshPhongMaterial({color:0x8a5a2b,flatShading:true}),hm=new THREE.MeshPhongMaterial({color:0x333333});
+  for(let i=0;i<12;i++){const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.BoxGeometry(9,6.5,3),cm));
+    const h=new THREE.Mesh(new THREE.TorusGeometry(1.6,.3,6,10,Math.PI),hm);h.position.y=3.2;g.add(h);
+    for(const sx of[-2.5,2.5]){const c=new THREE.Mesh(new THREE.BoxGeometry(.8,1,3.2),goldM);c.position.set(sx,.5,0);g.add(c)}
+    const x=R(-2300,2300),z=i<3?-R(150,900):R(-2300,2300),zz=i<3?z:z;g.position.set(i<3?R(-80,80):x,Math.max(groundH(x,zz),0)+R(30,120),zz);g.scale.setScalar(1.8);scene.add(g);cases.push({g,t:0})}
+  for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(16,2,8,26),new THREE.MeshBasicMaterial({color:0x39e07a}));
+    const x=i<2?R(-80,80):R(-2200,2200),z=i<2?-R(300,800):R(-2200,2200);m.position.set(x,Math.max(groundH(x,z),0)+R(50,120),z);m.rotation.y=R(0,3);scene.add(m);shields.push({g:m,t:0})}
+}
+// Musk-Gedächtnisberg (Parodie), die Erhebung steckt im Gelände
+const muskTop=groundH(MUSK.x,MUSK.z);
+const rocket=new THREE.Group(),flame=new THREE.Sprite(new THREE.SpriteMaterial({color:0xff9a2a,transparent:true,opacity:0}));
+{
+  const wm=new THREE.MeshPhongMaterial({color:0xf2f2f2,shininess:80}),rm=new THREE.MeshPhongMaterial({color:0xd6201f});
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(4,4,34,14),wm);b.position.y=17;rocket.add(b);
+  const n=new THREE.Mesh(new THREE.ConeGeometry(4,12,14),rm);n.position.y=40;rocket.add(n);
+  for(let i=0;i<4;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(1,10,9),rm);const a=i*Math.PI/2;f.position.set(Math.cos(a)*5,5,Math.sin(a)*5);f.rotation.y=-a;rocket.add(f)}
+  flame.scale.set(22,40,1);flame.position.y=-14;rocket.add(flame);
+  rocket.position.set(MUSK.x,muskTop,MUSK.z);rocket.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(rocket);
+  const xm=new THREE.Mesh(new THREE.PlaneGeometry(70,70),new THREE.MeshBasicMaterial({map:xTex(),side:THREE.DoubleSide}));xm.position.set(MUSK.x-60,muskTop-60,MUSK.z+130);xm.rotation.y=-.5;scene.add(xm);
+  mkBoard(adTex('MUSK-GEDÄCHTNISBERG','Parodie · Eröffnung: nächstes Jahr. Auf dem Mars.','#0b0b0b','#ffffff'),MUSK.x-60,MUSK.z+330,0);
+}
+const rk={s:'idle',t:0,vy:0,hit:0};
+const storm=(()=>{const g=new THREE.Group(),m=new THREE.MeshPhongMaterial({color:0x3a3d48,flatShading:true,shininess:0});
+  for(let i=0;i<8;i++){const s=new THREE.Mesh(new THREE.IcosahedronGeometry(R(30,55),1),m);s.position.set(R(-70,70),R(-15,25),R(-60,60));s.scale.y=.65;g.add(s)}
+  const x=new THREE.Sprite(new THREE.SpriteMaterial({map:xTex()}));x.scale.set(46,46,1);x.position.y=70;g.add(x);
+  g.position.set(MUSK.x,240,MUSK.z);scene.add(g);return {g,a:0,cd:0}})();
+const TWEETS=['„Habe gerade die Schwerkraft abgeschafft.“ 🚀','„BREAKING: Wolke gekauft. Wetter wird umbenannt.“','„Der Vogel heißt jetzt X. Die Wolke auch.“','„Nächste Woche: Flugzeuge ohne Flügel.“','„Mars ist der neue Montag.“','„Ich twittere, also bin ich. Bald auch auf dem Mars.“'];
+let hitCd=0,shakeT=0,zoneCd=0,inStorm=false;
+function relocCapi(c){const a=R(0,6.28),d=R(800,1300);c.g.position.set(clamp(P.x+Math.cos(a)*d,-2600,2600),Math.max(P.y+R(-30,60),groundH(P.x,P.z)+60),clamp(P.z+Math.sin(a)*d,-2600,2600))}
+/* ---------- Flugzeug ---------- */
+const plane=new THREE.Group();plane.rotation.order='YXZ';scene.add(plane);
+let prop,scarf;
+{
+  const red=new THREE.MeshPhongMaterial({color:0xd6401f,flatShading:true,shininess:40}),cream=new THREE.MeshPhongMaterial({color:0xf4ecd0,flatShading:true,shininess:20}),dark=new THREE.MeshPhongMaterial({color:0x2a2a2a,flatShading:true});
+  const f=new THREE.Mesh(new THREE.CylinderGeometry(1.2,.55,7.4,10).rotateX(Math.PI/2),red);plane.add(f);
+  const nose=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.2,1.2,10).rotateX(Math.PI/2),cream);nose.position.z=-3.9;plane.add(nose);
+  const w=new THREE.Mesh(new THREE.BoxGeometry(11.5,.28,2.4),cream);w.position.set(0,-.1,-.6);plane.add(w);
+  const w2=w.clone();w2.position.y=2.1;w2.scale.set(.92,1,.92);plane.add(w2);
+  for(const s of[-1,1]){const tip=new THREE.Mesh(new THREE.BoxGeometry(1.2,.3,2.4),red);tip.position.set(s*5.4,-.1,-.6);plane.add(tip);
+    for(const k of[-2.3,2.3]){const st=new THREE.Mesh(new THREE.BoxGeometry(.1,2.2,.1),dark);st.position.set(s*(2+Math.abs(k)*.9),1,-.6);st.rotation.z=s*.1;plane.add(st)}}
+  const t=new THREE.Mesh(new THREE.BoxGeometry(4.4,.2,1.5),cream);t.position.set(0,.4,3.2);plane.add(t);
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(.2,1.8,1.5),red);fin.position.set(0,1.2,3.2);plane.add(fin);
+  // Cockpit + Horst als Pilot
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.75,.12,6,12).rotateX(Math.PI/2),dark);rim.position.set(0,1.1,-.4);plane.add(rim);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.55,10,8),new THREE.MeshPhongMaterial({color:0xf1c9a5}));head.position.set(0,1.55,-.4);plane.add(head);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.58,10,6,0,Math.PI*2,0,Math.PI/2),new THREE.MeshPhongMaterial({color:0xc9381a}));cap.position.set(0,1.62,-.4);plane.add(cap);
+  const mu=new THREE.Mesh(new THREE.BoxGeometry(.7,.14,.2),new THREE.MeshPhongMaterial({color:0x8a8a8a}));mu.position.set(0,1.45,-.9);plane.add(mu);
+  const gl=new THREE.Mesh(new THREE.BoxGeometry(.8,.18,.1),new THREE.MeshPhongMaterial({color:0x111111}));gl.position.set(0,1.62,-.92);plane.add(gl);
+  scarf=new THREE.Mesh(new THREE.BoxGeometry(.25,.1,2),new THREE.MeshPhongMaterial({color:0xffd23f}));scarf.position.set(0,1.2,.9);plane.add(scarf);
+  // Fahrwerk
+  for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.12,1.4,.12),dark);l.position.set(s*1,-1,-1);l.rotation.z=s*.25;plane.add(l);
+    const wh=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.3,10).rotateZ(Math.PI/2),dark);wh.position.set(s*1.3,-1.6,-1);plane.add(wh)}
+  for(const [s,c] of [[-1,0xff2020],[1,0x20ff40]]){const l=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:c}));l.position.set(s*6,-.1,-.6);plane.add(l)}
+  prop=new THREE.Group();prop.position.z=-4.6;
+  const bl=new THREE.Mesh(new THREE.BoxGeometry(4.6,.35,.1),dark);prop.add(bl);
+  plane.add(prop);
+  const hub=new THREE.Mesh(new THREE.ConeGeometry(.4,.8,8).rotateX(-Math.PI/2),red);hub.position.z=-4.7;plane.add(hub);
+}
+const bannerMat=new THREE.MeshBasicMaterial({map:mkTex(0),side:THREE.DoubleSide});
+const banner=new THREE.Mesh(new THREE.PlaneGeometry(8,2),bannerMat);banner.position.set(0,-1.6,9);plane.add(banner);
+{const l=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,6),new THREE.MeshBasicMaterial({color:0x222222}));l.position.set(0,-.7,6);plane.add(l);}
+adObjs.push(banner);plane.traverse(o=>{if(o.isMesh)o.castShadow=true});
+let bannerI=0,bannerT=0;
+// Schatten
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));
+shadow.visible=false;scene.add(shadow);
+// Kondensstreifen
+const TRN=70,trail=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55}),TRN);
+const trailAge=new Float32Array(TRN).fill(9),trailPos=new Float32Array(TRN*3);let trI=0,trT=0;
+trail.frustumCulled=false;scene.add(trail);
+const dummy=new THREE.Object3D();
+// Projektile
+const projs=[];
+const stampGeo=new THREE.CylinderGeometry(1.6,1.6,3.2,10),stampMat=new THREE.MeshPhongMaterial({color:0xd6201f,emissive:0x550000});
+const breadGeo=new THREE.SphereGeometry(1.1,8,6),breadMat=new THREE.MeshPhongMaterial({color:0xd9a15a});
+function stampSprite(){
+  const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+  g.translate(128,64);g.rotate(-.18);g.strokeStyle='#d6201f';g.fillStyle='#d6201f';g.lineWidth=10;g.strokeRect(-110,-42,220,84);
+  g.font='900 38px Arial Black,Impact,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('GENEHMIGT',0,-4);g.font='700 16px Arial';g.fillText('Betriebsrat Horst',0,26);
+  return new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+}
+/* ---------- Ton ---------- */
+let AC=null,eng=null,engG=null,muted=false;
+function audioInit(){
+  if(AC)return;try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    eng=AC.createOscillator();eng.type='sawtooth';eng.frequency.value=70;
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;
+    engG=AC.createGain();engG.gain.value=.05;eng.connect(lp);lp.connect(engG);engG.connect(AC.destination);eng.start();
+  }catch(e){AC=null}
+}
+function tone(f1,f2,d,type='sine',v=.12){
+  if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.linearRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);
+}
+function whistle(n=3){for(let i=0;i<n;i++)setTimeout(()=>{tone(2500,2900,.18,'square',.05);setTimeout(()=>tone(2900,2500,.12,'square',.05),160)},i*380)}
+$('hMute').onclick=()=>{muted=!muted;$('hMute').textContent=muted?'🔇':'🔊';if(engG)engG.gain.value=muted?0:.05};
+
+/* ---------- Horst ---------- */
+let anger=0,bubbleT=0,talkI=null,sayCd=0;
+function setAnger(a){
+  anger=a;const k=a/5;
+  const r=Math.round(241+(232-241)*k),g=Math.round(201+(69-201)*k),b=Math.round(165+(44-165)*k);
+  $('hskin').setAttribute('fill',`rgb(${r},${g},${b})`);
+  document.querySelectorAll('.sk').forEach(e=>e.setAttribute('fill',`rgb(${r},${g},${b})`));
+  $('bl').style.transform=`rotate(${a*7}deg)`;$('br').style.transform=`rotate(${-a*7}deg)`;
+  $('hface').classList.toggle('shake',a>=3);
+}
+function setWho(w){const p=w==='p';$('hcap').setAttribute('fill',p?'#7d838c':'#c9381a');$('hband').setAttribute('fill',p?'#5b6068':'#8f2511');$('hmus').setAttribute('fill',p?'#5a3a22':'#8a8a8a');$('fur').style.display=p?'block':'none';$('hname').textContent=p?'PAWEL · PARTNERGEWERKSCHAFT AWOS (VIELLEICHT)':'HORST · GEWERKSCHAFT GEMACH'}
+function say(t,dur=4.5,a=null,who='h'){
+  setWho(who);
+  if(a!==null)setAnger(a);
+  $('btext').textContent=t;$('bubble').classList.add('on');bubbleT=dur;sayCd=dur+2;
+  clearInterval(talkI);let o=0;talkI=setInterval(()=>{o^=1;$('mouth').setAttribute('ry',o?5:2)},140);
+  setTimeout(()=>{clearInterval(talkI);$('mouth').setAttribute('ry',2)},Math.min(dur,2.5)*1000);
+}
+function quip(arr,a){if(sayCd<=0&&(!ev||!ev.block)){say(PK(arr),3.8,a)}}
+let toastT=0;
+function toast(t,d=3){$('toast').textContent=t;$('toast').classList.add('on');toastT=d}
+function big(t,d=2.2){const b=$('big');b.textContent=t;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');setTimeout(()=>b.classList.remove('on'),d*1000)}
+$('big').style.whiteSpace='pre-line';
+
+/* ---------- Zustand ---------- */
+const P={x:0,y:70,z:260,h:0,p:0,r:0,v:38,loop:0,roll:0};
+let taler=100,safe=3,imp=0,mode='block',running=false,flightT=0,ev=null,gap=14,cyc=0,rantT=18,crashCd=0;
+let warnedCeil=0,warnedBounds=0,seenBlimp=false,firstCoin=true,boostT=0,magnetT=0,stampCd=0,breadCd=0,hornN=0,hornT=0,trickN=0,comboT=0,combo=0,lowT=0;
+let loopT=-1,rollT=-1,loopDur=1.7,rollDur=0.9,paused=false,todPh=0.02,todOff=0;
+let G={on:true,dist:6000,coins:15,str:1,hit:2},strikes=0,hitsN=0,coinsGot=0,odo=0,vac=0,shield=0,over=false;
+const keys={};let touch=null;
+function hud(){
+  $('hTaler').textContent=taler;$('hSafe').textContent=safe;$('hImp').textContent=Math.floor(imp);
+  $('hRev').textContent=(imp*0.0042).toFixed(2).replace('.',',');
+  const gl=$('goal');if(!G.on){gl.style.display='none';return}gl.style.display='block';
+  gl.innerHTML=`🎯 ${(odo/1000).toFixed(1)}/${G.dist/1000} km · 🪙 ${coinsGot}/${G.coins} · ✊ Streiks ${strikes}/${G.str>=99?'∞':G.str} · 💰 Treffer ${hitsN}/${G.hit} · 🧳 ${vac} · 🛡 ${shield}`;
+}
+function capHit(msg,pen){if(over)return;hitsN++;taler=Math.max(0,taler-pen);shakeT=.6;tone(180,70,.4,'sawtooth',.2);toast(msg+` (−${pen} Taler)`,3.5);hud();checkGoal()}
+function endCard(h){paused=true;over=true;$('endC').innerHTML=h;$('end').style.display='flex'}
+function checkGoal(){
+  if(!G.on||over||!running)return;
+  if(strikes>G.str)return lose('Zu viele Streiks. Horst hat die Belegschaft nicht mehr im Griff.');
+  if(hitsN>G.hit)return lose('Zu oft von Kapitalisten, Ringen oder dem Musk-Gedächtnisberg erwischt.');
+  if(odo>=G.dist&&coinsGot>=G.coins)win();
+}
+function win(){
+  tone(500,1500,.8,'triangle',.2);
+  endCard(`<h1>🏖 URLAUB GENEHMIGT!</h1><p><b>10 Tage bezahlter Urlaub${vac?` + ${vac} Sonderurlaubstag${vac>1?'e':''} (Koffer)`:''}</b></p>
+  <p>Strecke ${(odo/1000).toFixed(1)} km · ${coinsGot} Taler-Ringe · Streiks ${strikes} · Treffer ${hitsN}</p>
+  <p class="fine">Urlaubsschein GG-${Math.floor(1000+Math.random()*9000)} · Genehmigt: Horst · Mitzeichnung: Kevin (fehlt) · Gültig ab Montag.<br>Pawel (Awos): „Bei uns gibt es keinen Urlaub. Nur Ruhephase. Offiziell.“</p>
+  <div class="row"><button id="eA">Weiterfliegen (ohne Ziel)</button><button id="eB">Neuer Antrag</button></div>`);
+  $('eA').onclick=()=>{G.on=false;over=false;paused=false;$('end').style.display='none';clock.getDelta();hud()};
+  $('eB').onclick=resetRun;
+}
+function lose(why){
+  endCard(`<h1>📄 Urlaubsantrag abgelehnt</h1><p>${why}</p><p class="fine">Der Antrag wird in drei Quartalen bearbeitet. Strecke ${(odo/1000).toFixed(1)} km · ${coinsGot} Taler-Ringe · Streiks ${strikes} · Treffer ${hitsN}</p><div class="row"><button id="eB">Nochmal beantragen</button></div>`);
+  $('eB').onclick=resetRun;
+}
+function resetRun(){odo=0;coinsGot=0;strikes=0;hitsN=0;vac=0;shield=0;over=false;paused=false;$('end').style.display='none';if(ev)endEv();spawn();clock.getDelta();hud()}
+function addT(n,msg){taler+=n;hud();if(msg)toast(msg)}
+addEventListener('keydown',e=>{
+  if(e.repeat&&e.code!=='KeyH')return;keys[e.code]=true;
+  const c=e.code;if(c==='KeyE')egal();if(c==='KeyM')$('hMute').click();
+  if(c==='KeyF')act('stamp');if(c==='KeyB')act('bread');if(c==='KeyQ')act('roll');if(c==='KeyL')act('loop');if(c==='KeyH')act('horn');
+  if(c.startsWith('Arrow')||c==='Space')e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+let tStart=null;
+addEventListener('touchstart',e=>{if(e.target.closest('button,#hMute,#neg,#form'))return;const t=e.touches[0];tStart={x:t.clientX,y:t.clientY};touch={x:0,y:0}},{passive:true});
+addEventListener('touchmove',e=>{if(!tStart)return;const t=e.touches[0];touch={x:clamp((t.clientX-tStart.x)/70,-1,1),y:clamp((tStart.y-t.clientY)/70,-1,1)}},{passive:true});
+addEventListener('touchend',()=>{touch=null;tStart=null});
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
+function spawn(){P.x=0;P.y=80;P.z=300;P.h=0;P.p=0;P.r=0;P.v=38;P.loop=0;P.roll=0;loopT=rollT=-1}
+
+/* ---------- Aktionen ---------- */
+const Q_ROLL=['Kunstflug ist nicht im Stellenplan vorgesehen!','Rolle? Dafür gibt es ein Formular!','Mir wird schlecht. Das geht ins Protokoll.'];
+const Q_LOOP=['Ein Looping?! Das war nicht mitbestimmt!','Mein Kaffee! MEIN KAFFEE!','Schleifenflug nur mit Anlage 7!'];
+const Q_STAMP=['Stempeln ist MEIN Vorrecht!','Genehmigt? Von wem? Mitzeichnung fehlt!','Der Stempel gehört dem Betriebsrat!'];
+const Q_BREAD=['Brötchen ohne Belag? Gewerkschaftlich bedenklich. Aber lecker.','Abwurf nicht angemeldet. Trotzdem: danke.'];
+const Q_HORN=['Hupen nur in Schriftform!','Das war laut. Das war sehr laut.','Lärmschutzverordnung § 4!'];
+function trick(kind){
+  trickN++;combo=comboT>0?combo+1:1;comboT=4;const g=6+combo*3;
+  addT(g,`${kind}! +${g} Taler${combo>1?' · Combo ×'+combo:''}`);tone(600,1200,.25);
+  if(mission&&mission.id==='trick')mProg(1);
+}
+function act(a){
+  if(!running)return;
+  if(a==='horn'){tone(320,300,.35,'sawtooth',.12);tone(400,380,.35,'square',.05);hornN++;
+    for(const b of birds){const dx=b.g.position.x-P.x,dz=b.g.position.z-P.z;if(dx*dx+dz*dz<250*250)b.pan=2.5}
+    if(hornN%4===0)quip(Q_HORN,Math.min(4,1+Math.floor(hornN/4)));return}
+  if(a==='roll'&&rollT<0&&loopT<0){rollT=0;quip(Q_ROLL,1)}
+  if(a==='loop'&&loopT<0&&rollT<0){if(P.y-groundH(P.x,P.z)<110){toast('Looping braucht 110 m Höhe');return}loopT=0;quip(Q_LOOP,3)}
+  if(a==='stamp'&&stampCd<=0){stampCd=.55;tone(200,120,.15,'square',.12);
+    fwd(tmp2);projs.push({k:'s',m:new THREE.Mesh(stampGeo,stampMat),v:tmp2.clone().multiplyScalar(P.v+110),life:2.4});
+    const o=projs[projs.length-1];o.m.position.copy(plane.position).addScaledVector(tmp2,6);o.m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tmp2);scene.add(o.m)}
+  if(a==='bread'&&breadCd<=0){breadCd=.35;tone(300,220,.1,'triangle',.1);
+    fwd(tmp2);const o={k:'b',m:new THREE.Mesh(breadGeo,breadMat),v:tmp2.clone().multiplyScalar(P.v*.8),life:6};o.m.scale.set(1.5,1,1);o.m.position.copy(plane.position).add(new THREE.Vector3(0,-2,0));o.v.y-=6;projs.push(o);scene.add(o.m)}
+}
+const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();
+function fwd(v){const pt=P.p+P.loop;return v.set(-Math.sin(P.h)*Math.cos(pt),Math.sin(pt),-Math.cos(P.h)*Math.cos(pt))}
+function stampObj(o){
+  if(o.userData.st)return false;
+  const s=stampSprite();s.scale.set(o.userData.sz*1.2,o.userData.sz*.6,1);s.position.y=o.userData.cy;o.add(s);o.userData.st=s;o.userData.stT=70;
+  return true;
+}
+
+/* ---------- Aufträge ---------- */
+let mission=null,mDone=0,mN=0,ringIdx=0,ringsActive=[];
+const MS=[
+ {id:'stamp',n:3,txt:'Genehmige 3 Werbetafeln mit F (Stempel)',rew:35},
+ {id:'bread',n:3,txt:'Wirf Brötchen auf 3 Picknicks (B)',rew:40},
+ {id:'rings',n:5,txt:'Fliege durch 5 Formular-Ringe',rew:45},
+ {id:'trick',n:3,txt:'Zeige 3 Kunststücke (Q Rolle, L Looping)',rew:40},
+ {id:'coins',n:8,txt:'Sammle 8 Taler-Ringe',rew:30},
+ {id:'balloon',n:5,txt:'Fliege durch 5 Boost-Ringe (blau)',rew:35}
+];
+let mi=0;
+function newMission(){
+  const m=MS[mi%MS.length];mi++;mission=Object.assign({},m);mN=0;
+  if(m.id==='rings')buildRings();else hideRings();
+  $('mis').style.display='block';mUpd();
+}
+function mUpd(){$('misT').textContent=` ${mission.txt} — ${mN}/${mission.n}`}
+function mProg(k){
+  if(!mission)return;mN+=k;
+  if(mN>=mission.n){mDone++;addT(mission.rew,`Auftrag erledigt! +${mission.rew} Taler`);tone(500,1500,.5,'triangle',.15);
+    quip(['Auftrag erfüllt. Ich hab nichts gesehen.','Dafür gibt es eine Urkunde. Ab Montag.'],0);mission=null;hideRings();setTimeout(newMission,2500);$('misT').textContent=' Neuer Auftrag kommt …'}
+  else mUpd();
+}
+function buildRings(){
+  ringsActive=[];ringIdx=0;let h=P.h,x=P.x,z=P.z,y=Math.max(P.y,groundH(P.x,P.z)+70);
+  for(let i=0;i<5;i++){h+=R(-.45,.45);x+=-Math.sin(h)*230;z+=-Math.cos(h)*230;
+    const gh=groundH(x,z);y=clamp(y+R(-25,25),Math.max(gh,0)+45,320);
+    const m=ringPool[i];m.position.set(x,y,z);m.rotation.y=-h;m.visible=true;ringsActive.push(m)}
+  colRings();
+}
+function colRings(){ringsActive.forEach((m,i)=>{m.material.color.set(i===ringIdx?0xff4fa0:0x7a6a90);m.material.opacity=i===ringIdx?.95:.4;m.visible=i>=ringIdx})}
+function hideRings(){ringPool.forEach(m=>m.visible=false);ringsActive=[]}
+function getTarget(){
+  if(!mission)return null;
+  if(mission.id==='rings'&&ringsActive[ringIdx])return ringsActive[ringIdx].position;
+  if(mission.id==='bread'){let b=null,bd=1e12;for(const p of picnics){const d=(p.x-P.x)**2+(p.z-P.z)**2;if(d<bd){bd=d;b=p}}return b?tmp.set(b.x,b.y,b.z):null}
+  if(mission.id==='stamp'){let b=null,bd=1e12;for(const o of stampables){if(o.userData.st||!o.userData.isBB)continue;const d=o.position.distanceToSquared(plane.position);if(d<bd){bd=d;b=o}}return b?b.position:null}
+  if(mission.id==='coins'){let b=null,bd=1e12;for(const c of coins){if(!c.visible)continue;const d=c.position.distanceToSquared(plane.position);if(d<bd){bd=d;b=c}}return b?b.position:null}
+  if(mission.id==='balloon'){let b=null,bd=1e12;for(const c of boosts){const d=c.position.distanceToSquared(plane.position);if(d<bd){bd=d;b=c}}return b?b.position:null}
+  return null;
+}
+stampables.forEach((o,i)=>{o.userData.isBB=o.userData.isBB||i<20});
+
+/* ---------- Ereignisse (Sketche) ---------- */
+const LAWS=[
+ '§ 7a Kaffeepausenordnung: Propeller dürfen nur nach Anmeldung drehen.',
+ 'Anlage 3 zur Feierabendverordnung: Ab 16 Uhr nur noch Segelflug.',
+ '§ 12 Wolkenordnung: Wolken sind keine Parkplätze.',
+ '§ 4 Hupenverordnung: Hupen nur in Schriftform.',
+ '§ 9b Banner-Mitbestimmung: Wer Werbung schleppt, holt vorher die Mitzeichnung ein!',
+ '§ 5 Kurvenlageverordnung: Kurven nur mit Betriebsvereinbarung.',
+ '§ 8 Brötchenverordnung: Abwurf nur mit Belag.'
+];
+let neg=null,paketNr=46;
+const SANK=['Gurken im Glas','Schachbretter ohne Dame','Matroschkas in Größe M','Pelzmützen mit Fell innen','Teebeutel ohne Faden','Ohrenklappen links','Wodkagläser über 2 cl','Besprechungen ohne Kaffee'];
+const GIP=[['h','Wir sind tief besorgt.'],['p','Wir sind tief besorgt, dass ihr tief besorgt seid.'],['h','Wir verhängen das 48. Sanktionspaket. Gegen Gurken im Glas.'],['p','Wir importieren die Gurken parallel. Über Kasachstan. Oder Kevin.'],['h','Wir gründen eine Arbeitsgruppe!'],['p','Wir gründen eine Arbeitsgruppe gegen eure Arbeitsgruppe.'],['h','Zeitenwende! Sofort! Ab Montag.'],['p','Bei uns gibt es keinen Streik. Offiziell. Inoffiziell schauen wir nicht hin.'],['h','Das ist ein Verstoß gegen § 7a!'],['p','Welcher § 7a?'],['h','Meiner.']];
+function fin(k){const T=[['Horst: Natürlich! — Pawel: Das wird Konsequenzen haben. Schriftlich. Bei uns und bei euch.',3,'h',5],['Pawel: Das habe ich immer gesagt. — Horst: Das war noch nicht abgestimmt!',3,'p',5],['Beide: Kaffee ist die einzige Lösung des Tages. Gemeinsame Erklärung: Man bleibt im Gespräch. Man weiß nur nicht, worüber. +20 Taler',0,'h',20]];
+  say(T[k][0],8,T[k][1],T[k][2]);addT(T[k][3]);tone(500,900,.4);endEv()}
+const EVS={
+  pause:{title:'☕ KAFFEEPAUSE · § 7a',dur:9,block:true,
+    init(){say('Gemach! Kaffeepause nach § 7a. Thermoskanne ist dabei.',5,1);whistle(1)},
+    tick(dt,t){if(t>5&&!this.s1){this.s1=1;say('Schmeckt heute nach Montag.',3)}},
+    end(){say('Pause beendet. Wir arbeiten dran.',3,0)}},
+  warn:{title:'📣 STREIKDROHUNG · noch 4 s',dur:12,block:true,pay:true,
+    init(){say('Ich drohe mit Warnstreik! Letzte Chance: Streik abwenden (15 Taler) oder Schutzring (grün).',4.5,3);whistle(2)},
+    tick(dt,t){
+      if(t<4){$('evtitle').textContent='📣 STREIKDROHUNG · noch '+Math.ceil(4-t)+' s'}
+      else if(!this.on){this.on=1;
+        if(shield>0){shield--;hud();toast('🛡 Streikschutz verbraucht');say('Streik abgewendet. Wer hat den Schutzring gekauft?!',4,2);endEv();return}
+        strikes++;hud();checkGoal();$('evtitle').textContent='📣 WARNSTREIK · OHNE PAUSE KEIN FLUG!';whistle(3);say('Warnstreik! Die Triebwerke streiken solidarisch.',4,4)}
+      if(this.on&&P.y-groundH(P.x,P.z)<35){toast('§ 3a Fürsorgepflicht: Streik wegen Bodennähe ausgesetzt');say('Gut. Ausnahmsweise.',2);endEv()}},
+    end(){if(!over)say(this.on?'Streik beendet. Ab Montag wird wieder gearbeitet.':'Drohung zurückgezogen. Vorerst.',3.5,0)}},
+  law:{title:'📜 DIENSTANWEISUNG',dur:6,block:false,
+    init(){say(PK(LAWS),5.5,2);whistle(1)},
+    tick(){},end(){setAnger(0)}},
+  form:{title:'📝 FORMULAR GG-17b',dur:13,block:false,
+    init(){say('Bitte kurz das Formular ausfüllen. Das Flugzeug fliegt solange allein.',5,1);$('stamp').checked=false;$('form').style.display='flex';this.done=false},
+    tick(dt,t){$('formT').textContent='Frist: '+Math.max(0,Math.ceil(this.dur-t))+' s'},
+    end(){$('form').style.display='none';if(!this.done){say('Frist abgelaufen. Amtlicher Rüffel.',3.5,2);}}},
+  verh:{title:'🤝 TARIFVERHANDLUNG · Komplexitätszulage',dur:34,block:true,
+    init(){neg={D:Math.round(R(25,55)),round:1,low:0};say(`Aktenzeichen GG-${Math.floor(R(1000,9999))}. Ich fordere ${neg.D} Taler Komplexitätszulage. Dazu Mitbestimmung bei der Schriftart.`,6,1);negUI()},
+    tick(){},end(){$('neg').style.display='none';neg=null}},
+  aus:{title:'🎈 BETRIEBSAUSFLUG · Luftballons platzen nur mit Genehmigung',dur:14,block:false,
+    init(){say('Betriebsausflug! Alle Ballons sind dienstlich. Platzen lassen verboten!',5,2);
+      ballons.forEach((m,i)=>{m.material.color.setHSL(Math.random(),.8,.55);m.scale.set(1,1.2,1);m.userData.crate=false;const a=i/ballons.length*6.28*2.3,d=80+i*14;m.position.set(P.x-Math.sin(P.h+a)*d,P.y+R(-40,50),P.z-Math.cos(P.h+a)*d);m.userData.v=true;m.visible=true;
+        const gh=Math.max(groundH(m.position.x,m.position.z),0)+10;if(m.position.y<gh)m.position.y=gh+20})},
+    tick(dt,t){if(t>9&&!this.s1){this.s1=1;say('Wer hat die Ballons geplatzt?! Das war nicht abgestimmt!',3.5,4)}
+      for(const m of ballons)if(m.visible){m.position.y+=Math.sin(t*2+m.position.x)*dt*3}},
+    end(){ballons.forEach(m=>m.visible=false);setAnger(0)}},
+  mitglied:{title:'💶 MITGLIEDSBEITRAG',dur:16,block:true,
+    init(){say('Mitgliedsbeitrag fällig: 10 Taler. Quittung folgt. Vielleicht.',5,1);
+      panel('Beitrag: 10 Taler',[['Zahlen',()=>{if(taler<10){toast('Zu wenig Taler');return}taler-=10;hud();say('Danke! Hier ist deine Mitgliedsurkunde. Sie ist unleserlich gestempelt.',4.5,0);endEv()}],['Austreten',()=>{say('Austritt? Bitte schriftlich. Kündigungsfrist: drei Quartale.',4.5,2);endEv()}]])},
+    tick(){},end(){}},
+  tarif:{title:'📑 TARIFRUNDE · Tag 1 von 3',dur:28,block:true,
+    init(){say('Tarifrunde! Forderung: 400 % mehr Pausen, bei 0 % weniger Arbeit. Das ist schon ein Kompromiss.',6,1);whistle(1);
+      panel('Arbeitgeberseite bietet: 0,3 % und eine Obstschale.',[['Schlichter holen',()=>{if(Math.random()<.5){say('Schlichter: Beide Seiten haben recht. Beide bekommen Kaffee. +15 Taler.',5,0);addT(15);tone(500,1000,.4)}else{say('Schlichtung gescheitert. Gebühr: 5 Taler. Die Obstschale bleibt.',5,3);taler=Math.max(0,taler-5);hud()}endEv()}],['Weiter verhandeln',()=>{say('Wir vertagen auf Tag 2. Dann auf Tag 3. Dann auf nächstes Jahr.',4.5,1);endEv()}]])},
+    tick(){},end(){}},
+  urab:{title:'🗳 URABSTIMMUNG',dur:22,block:true,
+    init(){say('Urabstimmung! Streik, Kaffee oder Weiß nicht? Quorum: 75 %.',5,1);
+      const r=()=>{addT(5);say('Abgegebene Stimmen: 3. Quorum nicht erreicht, Kevin war im Urlaub. Abstimmung vertagt. +5 Taler Aufwandsentschädigung.',6.5,1);endEv()};
+      panel('Stimmzettel Nr. 1 von 1',[['Streik',r],['Kaffee',r],['Weiß nicht',r]])},
+    tick(){},end(){}},
+  sorge:{title:'😟 BESORGNIS-GIPFEL',dur:30,block:true,
+    init(){this.m=0;say('Wir beobachten die Lage mit großer Sorge. Hilf mir bitte beim Besorgtsein.',5,1);this.ui()},
+    ui(){const add=k=>()=>{this.m+=k;const L=['besorgt','tief besorgt','sehr tief besorgt','zutiefst besorgt'];
+        if(this.m>=8){say('Besorgnisstufe MAX. Wirkung: keine. Aber schriftlich. +10 Taler.',5,0);addT(10);endEv()}
+        else{say(`Wir sind ${L[Math.min(3,Math.floor(this.m/2.5))]}. Wir fordern alle Seiten zur Deeskalation auf.`,4,1+Math.min(3,Math.floor(this.m/3)));this.ui()}};
+      panel('Besorgnis: '+'●'.repeat(this.m)+'○'.repeat(Math.max(0,8-this.m))+' '+this.m+'/8',[['Besorgt sein (+1)',add(1)],['Tief besorgt (+2)',add(2)],['Zutiefst besorgt (+3)',add(3)]])},
+    tick(){},end(){}},
+  bahn:{title:'🚆 BAHNSTREIK · Alle Räder stehen still',dur:13,block:false,
+    init(){train.stop=true;train.sign.visible=true;say('Bahnstreik! Alle Räder stehen still. Das Flugzeug darf aus Solidarität gern klatschen.',5.5,2);whistle(2)},
+    tick(dt,t){if(t>6.5&&!this.s1){this.s1=1;say('Der Zug fällt aus. Der Ersatzzug fällt auch aus. Der Ersatz für den Ersatz: ein Fahrrad.',5,2)}},
+    end(){train.stop=false;train.sign.visible=false;say('Der Zug fährt wieder. Mit ca. 90 Minuten Verspätung. Planmäßig.',4,0)}},
+  sanktion:{title:'📦 SANKTIONSPAKET · Sammle die braunen Pakete',dur:22,block:false,
+    init(){paketNr++;say(`Das ${paketNr}. Sanktionspaket ist geschnürt! Sammle die sechs Pakete ein, dann ist es verabschiedet.`,6,1);this.left=6;
+      for(let i=0;i<6;i++){const m=ballons[i];m.material.color.set(0x8a5a2b);m.scale.set(1.5,1.1,1.5);const a=P.h+(i-2.5)*.3,d=170+i*45,x=P.x-Math.sin(a)*d,z=P.z-Math.cos(a)*d;
+        m.position.set(x,Math.max(P.y+R(-20,30),groundH(x,z)+25),z);m.userData.crate=true;m.visible=true}},
+    tick(){},end(){ballons.slice(0,6).forEach(m=>{m.visible=false;m.userData.crate=false;m.scale.set(1,1.2,1)});if(this.left>0)say('Paket nicht vollständig? Dann wird es vertagt. Das nächste ist schon in Arbeit.',4,0)}},
+  pipe:{title:'🛢 GAS-SPEICHER · Füllstand 100 %',dur:28,block:true,
+    init(){say('Die Gasspeicher sind voll. Auf dem Papier. Pawel, stimmt das?',5,1);
+      const pick=k=>{const T=[['Pawel: Gern. Kostet das Dreifache. — Horst: Das ist nicht abgestimmt!',2,'p'],['Horst: Pullover-Pflicht ab sofort! Zwei Grad weniger, das Ministerium gratuliert.',1,'h'],['Beide: Der Pullover löst alle Probleme. Gemeinsame Erklärung folgt. Bald.',0,'h']];say(T[k][0],7,T[k][1],T[k][2]);addT(k===2?10:5);endEv()};
+      panel('Pawel dreht am Ventil. Was tust du?',[['Ventil aufdrehen',()=>pick(0)],['Ventil zudrehen',()=>pick(1)],['Pullover anziehen',()=>pick(2)]])},
+    tick(){},end(){}},
+  gipfel:{title:'🌍 OST-WEST-GIPFEL · Horst trifft Pawel',dur:64,block:true,
+    init(){this.i=0;this.nt=0;this.pn=0;say('Heute: Ost-West-Gipfel. Mit Pawel von der Partnergewerkschaft Awos.',4,1)},
+    tick(dt,t){if(t>=this.nt&&this.i<GIP.length){const [w,s]=GIP[this.i++];say(s,3.8,w==='h'?1+Math.floor(this.i/4):1+Math.floor(this.i/5),w);this.nt=t+4.2}
+      if(this.i>=GIP.length&&t>this.nt&&!this.pn){this.pn=1;panel('Schiedsrichter gesucht. Wem gibst du recht?',[['Horst',()=>fin(0)],['Pawel',()=>fin(1)],['Beiden Kaffee',()=>fin(2)]])}},
+    end(){}},
+  staatstv:{title:'📺 STAATSFUNK KANAL EINS',dur:15,block:false,
+    init(){say('Hier spricht Kanal Eins. Das Wetter: offiziell sonnig. Die Streikquote: null. Die Zufriedenheit: 104 Prozent.',6.5,0,'p')},
+    tick(dt,t){if(t>7&&!this.s1){this.s1=1;say('Das Flugzeug fliegt nicht. Es schwebt planmäßig. Bitte weitergehen.',5,0,'p')}},
+    end(){}},
+  spez:{title:'🌐 SPEZIAL-ENTSPANNUNG (Partner-Pause)',dur:9,block:true,
+    init(){say('Dies ist keine Kaffeepause. Dies ist eine zeitlich begrenzte Spezial-Entspannung.',5.5,0,'p');whistle(1)},
+    tick(dt,t){if(t>5.5&&!this.s1){this.s1=1;say('Das nennen wir bei uns Kaffeepause.',3.5,1,'h')}},
+    end(){say('Pause beendet. Offiziell hat sie nie stattgefunden.',3.5,0,'p')}},
+  wahl:{title:'🗳 BETRIEBSRATSWAHL · Flieg durch dein Tor!',dur:24,block:false,
+    init(){say('Betriebsratswahl! Links bin ich, rechts ist Kevin. Flieg durch das Tor deines Vertrauens.',6,1);this.done=false;
+      this.rs=[[-1,'HORST','#d6401f'],[1,'KEVIN','#2a7bd6']].map(([s,n,c],i)=>{const m=ringPool[6+i],d=320;
+        const x=P.x-Math.sin(P.h)*d+Math.cos(P.h)*s*130,z=P.z-Math.cos(P.h)*d-Math.sin(P.h)*s*130,y=Math.max(P.y,groundH(x,z)+60);
+        m.position.set(x,y,z);m.rotation.set(0,-P.h,0);m.material.color.set(c);m.material.opacity=.95;m.visible=true;m.userData.n=n;
+        const sp=labelSprite(n,c);sp.position.set(0,28,0);m.add(sp);m.userData.sp=sp;return m})},
+    tick(){if(this.done)return;for(const m of this.rs)if(m.position.distanceToSquared(plane.position)<24*24){this.done=true;addT(10);tone(600,1200,.4);
+        say(m.userData.n==='HORST'?'Horst gewählt, mit 100 % bei drei Stimmen. Wahlbeteiligung: Horst.':'Kevin gewählt?! Die Wahl wird angefochten. Von Kevin.',6,m.userData.n==='HORST'?0:3);this.t=Math.max(this.t,this.dur-4)}},
+    end(){this.rs.forEach(m=>{m.visible=false;m.remove(m.userData.sp);m.material.color.set(0xff4fa0)});if(!this.done)say('Wahlbeteiligung: 0 Prozent. Horst gilt als wiedergewählt. Einstimmig.',5,0)}},
+  gs:{title:'✊ GENERALSTREIK',dur:11,block:false,
+    init(){say('ICH RUFE DEN GENERALSTREIK AUS!',3,5);whistle(4);big('GENERAL-\nSTREIK!',3)},
+    tick(dt,t){
+      if(t>3.5&&!this.a){this.a=1;say('…Moment. Warum fliegt das Flugzeug noch?',3,4)}
+      if(t>6.5&&!this.b){this.b=1;say('Niemand ist mitgekommen. Nicht mal Kevin.',3,3)}
+      if(t>9&&!this.c){this.c=1;say('Erschienen ist: Horst.',3,1);big('STREIK\nGESCHEITERT',2);addT(25,'+25 Taler Trostpreis');tone(500,200,.6,'triangle',.15)}},
+    end(){setAnger(0)}}
+};
+function panel(title,btns){$('negT').textContent=title;const b=$('negB');b.innerHTML='';btns.forEach(([t,fn])=>{const bt=document.createElement('button');bt.textContent=t;bt.onclick=fn;b.appendChild(bt)});$('neg').style.display='block'}
+function negUI(){
+  const offs=[Math.round(neg.D*.4),Math.round(neg.D*.8),neg.D];
+  panel(`Forderung: ${neg.D} Taler · Runde ${neg.round}/4 · Du hast ${taler}`,offs.map((o,i)=>[['Frech: ','Fair: ','Brav: '][i]+o+' T',()=>offer(o)]));
+}
+function offer(o){
+  if(!neg||!ev)return;if(o>taler){toast('Zu wenig Taler');return}
+  if(o>=neg.D*0.8){taler-=o;hud();magnetT=25;say('Einigung! Zur Feier gibt es 25 Sekunden Taler-Magnet. Die Quittung folgt.',5,0);toast('🧲 Taler-Magnet aktiv');tone(500,1000,.4);endEv()}
+  else{neg.low++;neg.D=Math.round(neg.D*.92);neg.round++;
+    if(neg.low>=3){say('Das ist ein Affront! WARNSTREIK!',3,4);endEv();setTimeout(()=>startEv('warn'),300);return}
+    if(neg.round>4){say('Feierabend. Ich bin gnädig. Magnet für alle.',4,0);magnetT=12;endEv();return}
+    say(PK(['Zu niedrig. Gegenforderung folgt.','Das ist ein Angebot, aber kein gutes.','Wir kommen uns näher. Langsam.']),3.5,neg.low+1);negUI()}
+}
+const FIRST=['pause','verh','sanktion','tarif','gipfel','wahl'];
+const ALLEV=['pause','law','verh','mitglied','aus','tarif','form','sanktion','warn','sorge','urab','bahn','gipfel','wahl','spez','pipe','staatstv','gs'];
+const SAFE=['law','aus','tarif','form','sanktion','sorge','urab','bahn','gipfel','wahl','pipe','staatstv','mitglied'];
+const AUTO=new Set(['form','law','mitglied','tarif','urab','sorge','pipe','gipfel']);
+let lastEv='';
+function pickEv(safe){if(!safe&&cyc<FIRST.length)return FIRST[cyc];const L=safe?SAFE:ALLEV;let n;do{n=PK(L)}while(n===lastEv);return n}
+function startEv(name){
+  const d=EVS[name];ev=Object.assign({name,t:0,s1:0,a:0,b:0,c:0},d);
+  $('evtitle').textContent=d.title;$('evbar').style.display='block';
+  $('btnEgal').style.display=d.block?'inline-block':'none';$('btnPay').style.display=d.pay?'inline-block':'none';
+  updBtn();d.init.call(ev);
+}
+function endEv(){
+  if(!ev)return;const e=ev;ev=null;e.end&&e.end.call(e);
+  $('evbar').style.display='none';$('btnEgal').style.display='none';$('btnPay').style.display='none';
+  $('form').style.display='none';$('neg').style.display='none';gap=R(16,26)+(mode==='rant'?14:0);
+}
+function updBtn(){$('btnEgal').textContent=safe>0?`EGAL (${safe})`:'Safe-Word nachkaufen (20 T)'}
+function egal(){
+  if(!running||!ev||!ev.block)return;
+  if(safe>0){safe--;endEv();say('Nutzer hat „Egal“ gesagt. Das geht ins Protokoll.',4,2)}
+  else if(taler>=20){taler-=20;safe=1;say('Safe-Word nachgekauft. Quittung folgt.',3)}
+  updBtn();hud();
+}
+$('btnEgal').onclick=egal;
+$('btnPay').onclick=()=>{if(ev&&ev.pay&&taler>=15){taler-=15;endEv();say('Freigekauft. Die Gewerkschaft dankt.',3.5,1);hud()}else toast('Zu wenig Taler (15 nötig)')};
+$('form').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
+  if(!ev||ev.name!=='form')return;ev.done=true;
+  if($('stamp').checked){taler+=15;say(`Mitzeichnung durch ${b.dataset.m} erteilt. Vorbildlich! +15 Taler.`,4,0);tone(660,990,.25)}
+  else say('Stempel nicht gesehen. Amtlicher Rüffel.',4,3);
+  hud();endEv();
+});
+function rantStep(){
+  const Q=['Gemach, gemach.','Kurze Pause wäre jetzt mal angebracht.','Hört mir überhaupt jemand zu?','Das wird Konsequenzen haben! Schriftlich!'];
+  if(anger<4){say(Q[anger],4,anger+1);whistle(anger>=2?2:0)}
+  else startEv('gs');
+}
+
+/* ---------- Hauptschleife ---------- */
+const clock=new THREE.Clock(),fw=new THREE.Vector3(),cf=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+function crashOrLand(){
+  const onRw=Math.abs(P.x)<17&&Math.abs(P.z)<320&&P.v<=34&&Math.abs(P.p)<0.3&&Math.abs(P.r)<0.35;
+  if(onRw){addT(20,'+20 Taler Landung');say('Landung genehmigt! Die Kantine hat leider zu.',4.5,0);tone(500,900,.4)}
+  else{taler=Math.max(0,taler-10);say('Bruchlandung. Bitte Formular GG-17b in dreifacher Ausfertigung.',4.5,2);toast('Bruchlandung: −10 Taler');tone(200,50,.5,'sawtooth',.2);
+    if(ev)endEv();}
+  spawn();crashCd=1;hud();
+}
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  if(running&&!paused){
+    flightT+=dt;odo+=P.v*dt;if(G.on&&!over)checkGoal();stampCd-=dt;breadCd-=dt;sayCd-=dt;comboT-=dt;
+    let sx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
+    let sy=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);
+    if(touch){sx=touch.x;sy=touch.y}
+    let vT=38;if(keys.ShiftLeft||keys.ShiftRight)vT=62;if(keys.Space)vT=22;
+    if(boostT>0){boostT-=dt;vT=Math.max(vT,84)}
+    let sink=0;
+    const auto=ev&&AUTO.has(ev.name);
+    if(auto){sx=0;sy=0;}
+    if(ev){
+      ev.t+=dt;
+      if(ev.name==='pause'||ev.name==='spez'){vT=10;sx*=.3;sy=0;sink=1.5}
+      if(ev.name==='warn'&&ev.t>=4){vT=18;sink=7;sy=Math.min(sy,0)}
+      ev.tick&&ev.tick.call(ev,dt,ev.t);
+      if(ev){$('evprog').style.width=(100*(1-ev.t/ev.dur))+'%';if(ev.t>=ev.dur)endEv();}
+    }
+    const alt=P.y-groundH(P.x,P.z);
+    if(P.y>300&&flightT-warnedCeil>14&&!ev){warnedCeil=flightT;say('§ 12 Wolkenordnung! Über 300 Meter nur mit Genehmigung!',4.5,2);whistle(2)}
+    if(P.y>340)sy=Math.min(sy,-0.4);
+    const oob=Math.abs(P.x)>2700||Math.abs(P.z)>2700;
+    if(oob){if(flightT-warnedBounds>12){warnedBounds=flightT;say('Sie verlassen den Zuständigkeitsbereich der Gewerkschaft Gemach!',4.5,2)}
+      const want=Math.atan2(-P.x,-P.z);P.h+=clamp(wrapA(want-P.h),-1,1)*dt*0.8}
+    // Kunststücke
+    if(rollT>=0){rollT+=dt;P.roll=sstep(0,1,rollT/rollDur)*Math.PI*2;if(rollT>=rollDur){rollT=-1;P.roll=0;trick('Fassrolle')}}
+    if(loopT>=0){loopT+=dt;const k=loopT/loopDur;P.loop=sstep(0,1,k)*Math.PI*2;vT=Math.max(vT,52);if(loopT>=loopDur){loopT=-1;P.loop=0;trick('Looping')}}
+    if(comboT<=0)combo=0;
+    // Flugphysik
+    P.r+=(-sx*0.9-P.r)*Math.min(1,3*dt);
+    P.h+=P.r*1.1*dt;
+    P.p+=(sy*0.6-P.p)*Math.min(1,2.5*dt);
+    P.v+=(vT-P.v)*Math.min(1,1.4*dt)-P.p*8*dt;
+    P.v=clamp(P.v,12,92);
+    const pt=P.p+P.loop,cp=Math.cos(pt);
+    P.x+=-Math.sin(P.h)*cp*P.v*dt;P.z+=-Math.cos(P.h)*cp*P.v*dt;P.y+=Math.sin(pt)*P.v*dt-sink*dt;
+    if(auto){P.r*=0.97;P.p*=0.97}
+    if(crashCd>0)crashCd-=dt;
+    else if(P.y<groundH(P.x,P.z)+1.8)crashOrLand();
+    // Tiefflug
+    if(alt<22&&alt>3&&P.v>45){lowT+=dt;if(lowT>3){lowT=0;addT(4,'Tiefflug-Bonus +4');quip(['Tiefflug! Das ist ein Dienstvergehen!','Sicherheitsabstand! Anlage 9!'],3)}}else lowT=0;
+    // Planer
+    if(!ev){
+      gap-=dt;
+      if(mode==='block'){if(gap<=0){const n=pickEv(false);
+          if((n==='pause'||n==='warn'||n==='spez')&&alt<60){gap=3}else{cyc++;lastEv=n;startEv(n)}}}
+      else{rantT-=dt;if(rantT<=0){rantT=R(22,30);rantStep()}
+        else if(gap<=0){const n=pickEv(true);cyc++;lastEv=n;startEv(n)}}
+    }
+    // Taler + Magnet
+    for(const c of coins){
+      if(!c.visible)continue;
+      const d2=c.position.distanceToSquared(plane.position);
+      if(magnetT>0&&d2<160*160)c.position.lerp(plane.position,dt*2.2);
+      if(d2<22*22){
+        c.visible=false;coinsGot++;addT(10);tone(880,1320,.18);setTimeout(()=>{c.visible=true},25000);
+        if(mission&&mission.id==='coins')mProg(1);
+        if(firstCoin){firstCoin=false;say('Taler! Wird verbucht. Quittung folgt.',3.5)}
+      }
+    }
+    if(magnetT>0)magnetT-=dt;
+    // Boost-Ringe
+    for(const b of boosts){if(b.position.distanceToSquared(plane.position)<20*20&&boostT<=0.5){boostT=3.5;tone(400,1600,.5,'sawtooth',.1);toast('Rückenwind-Zulage! 💨');if(mission&&mission.id==='balloon')mProg(1);quip(['Rückenwind ohne Genehmigung!','Schneller als die Polizei erlaubt!'],2)}}
+    // Auftragsringe
+    if(mission&&mission.id==='rings'&&ringsActive[ringIdx]&&ringsActive[ringIdx].position.distanceToSquared(plane.position)<22*22){
+      ringIdx++;tone(700,1100,.2);colRings();mProg(1);if(ringIdx>=ringsActive.length)hideRings()}
+    // Ballons
+    if(ev&&(ev.name==='aus'||ev.name==='sanktion'))for(const m of ballons){if(!m.visible||m.position.distanceToSquared(plane.position)>=(m.userData.crate?18:14)**2)continue;m.visible=false;
+      if(m.userData.crate){ev.left--;addT(6);tone(300,500,.15,'square',.1);if(ev.left<=0){say('Paket verabschiedet! Wirkung: wird geprüft. Seit Jahren. +10 Taler.',5,0);addT(10);endEv();break}else say('Sanktioniert: '+PK(SANK)+'. Das '+(paketNr+1)+'. Paket ist schon in Arbeit.',3.6,1)}
+      else{addT(5);tone(1500,300,.12,'square',.1)}}
+    // Hindernisse & Extras
+    zoneCd-=dt;
+    for(const r of capRings){r.cool-=dt;if(r.cool<=0&&r.g.position.distanceToSquared(plane.position)<19*19){r.cool=8;capHit('Kapitalistenring durchflogen!',15);quip(['Das ist ein Kapitalistenring! Durchfliegen ist Ausbeutung!','Gewinne privatisiert, Pausen verstaatlicht. Nein danke!'],3)}}
+    for(const c of capis){
+      if(c.respawn>0){c.respawn-=dt;if(c.respawn<=0){c.g.visible=true;relocCapi(c)}continue}
+      const dx=P.x-c.g.position.x,dy=P.y-c.g.position.y,dz=P.z-c.g.position.z,d=Math.hypot(dx,dy,dz)+.01;
+      if(d<650){const sp=21+Math.min(10,flightT/60);c.g.position.x+=dx/d*sp*dt;c.g.position.y+=dy/d*sp*dt*.6;c.g.position.z+=dz/d*sp*dt}
+      else{c.a+=dt*.05;c.g.position.x+=Math.cos(c.a)*8*dt;c.g.position.z+=Math.sin(c.a)*8*dt}
+      c.g.position.y=Math.max(c.g.position.y,groundH(c.g.position.x,c.g.position.z)+25);
+      c.g.rotation.y=Math.atan2(dx,dz);
+      if(d<22){capHit('Kapitalist erwischt dich!',20);quip(['Ein Kapitalist! Nicht grüßen!','Der will deine Pause kaufen!'],3);c.respawn=12;c.g.visible=false}
+    }
+    for(const k of cases){if(k.g.visible&&k.g.position.distanceToSquared(plane.position)<18*18){k.g.visible=false;vac++;addT(5,'🧳 Koffer gepackt! +1 Sonderurlaubstag');tone(600,1400,.3,'triangle',.12);setTimeout(()=>k.g.visible=true,45000)}}
+    for(const k of shields){if(k.g.visible&&k.g.position.distanceToSquared(plane.position)<19*19){k.g.visible=false;shield=Math.min(3,shield+1);hud();toast('🛡 Streikschutz! Der nächste Streik wird abgewendet.');tone(500,1000,.3,'triangle',.12);setTimeout(()=>k.g.visible=true,50000)}}
+    storm.cd-=dt;inStorm=storm.g.position.distanceToSquared(plane.position)<100*100;
+    if(inStorm&&storm.cd<=0){storm.cd=6;capHit('Musk-Gedenkwolke: Tweet-Sturm!',10);toast(PK(TWEETS),4);quip(['Diese Wolke hat keinen Betriebsrat!','Nicht in die Wolke! Das sind Wolken ohne Tarifvertrag!'],3)}
+    if(zoneCd<=0&&Math.hypot(P.x-MUSK.x,P.z-MUSK.z)<230&&P.y<muskTop+150){zoneCd=9;capHit('Musk-Sperrzone! Der Berg twittert.',10);toast(PK(TWEETS),4)}
+    // Raketenstart (Parodie)
+    rk.t+=dt;
+    if(rk.s==='idle'&&rk.t>26){rk.s='cd';rk.t=0;toast('🚀 Start in 3 … 2 … 1 (Parodie)',3)}
+    else if(rk.s==='cd'&&rk.t>3){rk.s='up';rk.t=0;rk.vy=20;flame.material.opacity=.9;tone(100,300,2,'sawtooth',.1)}
+    else if(rk.s==='up'){rk.vy+=60*dt;rocket.position.y+=rk.vy*dt;rocket.position.x+=Math.sin(rk.t*3)*dt*10;
+      if(rk.hit<=0&&rocket.position.distanceToSquared(plane.position)<40*40){rk.hit=8;capHit('Rakete! Das war nicht angemeldet!',15)}
+      if(rk.t>9||rocket.position.y>muskTop+900){rk.s='boom';rk.t=0;flame.material.opacity=0;rocket.visible=false;toast('💥 Landung gescheitert. „Alles nach Plan.“',3.5)}}
+    else if(rk.s==='boom'&&rk.t>8){rk.s='idle';rk.t=0;rocket.position.set(MUSK.x,muskTop,MUSK.z);rocket.visible=true}
+    rk.hit-=dt;
+    // Projektile
+    for(let i=projs.length-1;i>=0;i--){
+      const o=projs[i];o.life-=dt;
+      if(o.k==='b')o.v.y-=45*dt;
+      o.m.position.addScaledVector(o.v,dt);
+      let dead=o.life<=0;
+      if(o.k==='s'){
+        for(const s of stampables){
+          s.getWorldPosition(tmp);if(o.m.position.distanceTo(tmp.setY(tmp.y+s.userData.cy))<s.userData.sz){
+            dead=true;if(stampObj(s)){addT(8,'GENEHMIGT! +8 Taler (Gebühr)');tone(150,90,.2,'square',.15);quip(Q_STAMP,3);if(mission&&mission.id==='stamp'&&s.userData.isBB)mProg(1)}break}
+        }
+        for(const c of capis){if(c.g.visible&&o.m.position.distanceTo(c.g.position)<22){dead=true;c.respawn=20;c.g.visible=false;addT(12,'Kapitalist besteuert! +12 Taler');tone(200,700,.2,'square',.12);quip(['Besteuert! Mit Quittung.','Gepfändet! Von der Gewerkschaft.'],0);break}}
+      }else{
+        const gh=Math.max(groundH(o.m.position.x,o.m.position.z),-3);
+        if(o.m.position.y<gh+1){dead=true;
+          for(const p of picnics){if(Math.hypot(p.x-o.m.position.x,p.z-o.m.position.z)<24){p.t=18;p.g.visible=false;addT(15,'Volltreffer! +15 Taler');tone(700,1300,.3,'triangle',.15);quip(Q_BREAD,1);if(mission&&mission.id==='bread')mProg(1);setTimeout(()=>{p.g.visible=true},18000);break}}}
+      }
+      if(dead){scene.remove(o.m);projs.splice(i,1)}
+    }
+    // Stempel-Marken verblassen
+    for(const s of stampables){if(s.userData.st){s.userData.stT-=dt;if(s.userData.stT<=0){s.remove(s.userData.st);s.userData.st=null}}}
+    // Werbewirkung
+    camera.getWorldDirection(cf);
+    for(const o of adObjs){
+      o.getWorldPosition(tmp);tmp.sub(camera.position);const d=tmp.length();
+      if(d<380&&d>8){tmp.divideScalar(d);if(tmp.dot(cf)>0.82)imp+=dt*(1-d/380)*6*(o.userData&&o.userData.st?2:1);
+        if(!seenBlimp&&blimps.some(b=>b.g===o)&&d<260&&!ev){seenBlimp=true;say('Ein Zeppelin! Ohne Betriebsratsanhörung! Werbung nur mit Mitbestimmung!',5,2)}}
+    }
+    bannerT+=dt;if(bannerT>18){bannerT=0;bannerI=(bannerI+1)%ADS.length;bannerMat.map=mkTex(bannerI);bannerMat.needsUpdate=true}
+    banner.rotation.y=Math.sin(t*3)*.18;banner.position.x=Math.sin(t*2)*.5;
+    $('hSpeed').textContent=Math.round(P.v*3.6)+' km/h'+(boostT>0?' 💨':'');$('hAlt').textContent=Math.max(0,Math.round(alt))+' m';
+    if(Math.floor(t*4)%4===0)hud();
+    if(engG&&!muted)engG.gain.value=(ev&&ev.name==='warn'&&ev.t>=4)?0:0.04+P.v*0.0004;
+    if(eng)eng.frequency.value=55+P.v*1.6;
+    // Pfeil
+    if(mission){const tg=getTarget();if(tg){const dx=tg.x-P.x,dz=tg.z-P.z,ang=Math.atan2(-dx,-dz),df=wrapA(ang-P.h);
+      $('arrow').style.transform=`rotate(${-df*57.3}deg)`;$('misD').textContent=Math.round(Math.hypot(dx,dz))+' m'}else $('misD').textContent=''}
+    // Kondensstreifen
+    trT-=dt;if(trT<=0){trT=.045;trI=(trI+1)%TRN;fwd(tmp);trailPos[trI*3]=P.x+tmp.x*-3.4;trailPos[trI*3+1]=P.y+tmp.y*-3.4;trailPos[trI*3+2]=P.z+tmp.z*-3.4;trailAge[trI]=0}
+  }
+  // Allgemeines
+  if(bubbleT>0){bubbleT-=dt;if(bubbleT<=0)$('bubble').classList.remove('on')}
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
+  plane.position.set(P.x,P.y,P.z);plane.rotation.set(P.p+P.loop,P.h,P.r+P.roll);
+  prop.rotation.z+=((ev&&ev.name==='warn'&&ev.t>=4)?0:45)*dt;
+  scarf.rotation.y=Math.sin(t*14)*.3;scarf.scale.z=.8+Math.sin(t*20)*.2;
+  { // Schatten
+    const gy=Math.max(groundH(P.x,P.z),-2.9)+.3,a=P.y-gy;shadow.position.set(P.x,gy,P.z);shadow.rotation.y=P.h;const sc=clamp(1+a/200,1,1.8);shadow.scale.set(6*sc,1,3*sc);shadow.material.opacity=clamp(.4-a/500,.08,.4)}
+  for(let i=0;i<TRN;i++){trailAge[i]+=dt;const k=trailAge[i]/1.6;dummy.position.set(trailPos[i*3],trailPos[i*3+1],trailPos[i*3+2]);dummy.scale.setScalar(k<1?Math.sin(Math.min(1,k*6)*1.57)*(1-k)*1.5:.0001);dummy.updateMatrix();trail.setMatrixAt(i,dummy.matrix)}
+  trail.instanceMatrix.needsUpdate=true;
+  for(const b of blimps){
+    b.a+=b.w*dt*0.5;const x=b.cx+Math.cos(b.a)*b.r,z=b.cz+Math.sin(b.a)*b.r;
+    b.g.position.set(x,b.y+Math.sin(t*.3+b.a)*4,z);
+    const s=Math.sign(b.w),tx=-Math.sin(b.a)*s,tz=Math.cos(b.a)*s;b.g.rotation.y=Math.atan2(-tz,tx);
+  }
+  for(const b of hotb){b.g.position.y=b.y0+Math.sin(t*.4+b.ph)*8;b.g.rotation.y+=dt*.05;b.g.position.x+=Math.sin(t*.1+b.ph)*dt*3}
+  for(const s of spinners)s.o.rotation.z+=s.s*dt;
+  for(const c of clouds){c.position.x+=c.userData.sp*dt;if(c.position.x>3300)c.position.x=-3300}
+  for(const b of birds){
+    b.a+=b.w*dt*(b.pan>0?2.2:1);if(b.pan>0){b.pan-=dt;b.y+=dt*30}else b.y+=Math.sin(t*.5+b.ph)*dt*2;
+    const x=b.cx+Math.cos(b.a)*b.r,z=b.cz+Math.sin(b.a)*b.r;b.g.position.set(x,b.y,z);
+    const s=Math.sign(b.w);b.g.rotation.y=Math.atan2(-Math.cos(b.a)*s,-Math.sin(b.a)*s);
+    const f=Math.sin(t*10+b.ph)*.6;b.pa.rotation.z=f;b.pb.rotation.z=-f}
+  for(const c of coins)c.rotation.y+=dt*2;
+  for(const c of capRings)c.g.rotation.z+=dt*.8;
+  for(const c of capis){c.coin.rotation.y+=dt*2;c.g.children[0].position.y=18+Math.sin(t*2+c.a)*1.2}
+  for(const k of cases){k.g.rotation.y+=dt*1.5;k.g.position.y+=Math.sin(t*2+k.g.position.x)*dt*2}
+  for(const k of shields)k.g.rotation.z+=dt*1.2;
+  storm.a+=dt*.035;storm.g.position.set(MUSK.x+Math.cos(storm.a)*520,240+Math.sin(t*.3)*10,MUSK.z+Math.sin(storm.a)*520);
+  scene.fog.far+=((inStorm?420:3300)-scene.fog.far)*Math.min(1,2*dt);scene.fog.near+=((inStorm?10:700)-scene.fog.near)*Math.min(1,2*dt);
+  for(const p of pickets){p.sg.rotation.z=Math.sin(t*3+p.ph)*.12;p.g.position.y=.4+Math.abs(Math.sin(t*3+p.ph))*.5}
+  if(!train.stop&&!paused)train.a+=dt*26/train.R0;
+  train.cars.forEach((g,k)=>{const a=train.a-k*0.027,x=Math.cos(a)*train.R0,z=Math.sin(a)*train.R0;g.position.set(x,groundH(x,z)+.9,z);g.rotation.y=-a});
+  if(waterTex){waterTex.offset.x+=dt*.003;waterTex.offset.y+=dt*.0015}
+  if(running&&!paused)todPh=((0.02+(flightT+todOff)/480)%1+1)%1;
+  applyTOD(todPh);
+  tmp.copy(SUN);if(tmp.y<0.3)tmp.y=0.3;tmp.normalize();sun.position.copy(plane.position).addScaledVector(tmp,900);sun.target.position.copy(plane.position);
+  stars.position.copy(camera.position);
+  for(const b of boosts){b.rotation.z+=dt*1.2}
+  for(const p of picnics){p.g.children[1].rotation.y+=dt}
+  for(const m of ringPool)if(m.visible)m.rotation.z+=dt;
+  sky.position.copy(camera.position);sunSpr.position.copy(camera.position).addScaledVector(SUN,4000);
+  // Kamera
+  tmp.set(0,6.5,20).applyAxisAngle(UP,P.h);
+  const want=new THREE.Vector3(P.x+tmp.x,P.y+tmp.y+P.p*-6,P.z+tmp.z);
+  const gh=groundH(want.x,want.z)+4;if(want.y<gh)want.y=gh;
+  camera.position.lerp(want,1-Math.exp(-7*dt));
+  const tf=60+(P.v-38)*.35+(boostT>0?10:0);camera.fov+=(tf-camera.fov)*Math.min(1,3*dt);camera.updateProjectionMatrix();
+  fw.set(-Math.sin(P.h)*Math.cos(P.p),Math.sin(P.p),-Math.cos(P.h)*Math.cos(P.p));
+  if(shakeT>0){shakeT-=dt;camera.position.x+=R(-1,1)*shakeT*3;camera.position.y+=R(-1,1)*shakeT*3}
+  camera.lookAt(P.x+fw.x*14,P.y+fw.y*14+1,P.z+fw.z*14);
+  renderer.render(scene,camera);
+}
+
+/* ---------- Sketch-Verzeichnis ---------- */
+function tp(x,z,ry){P.x=x;P.z=z+260;P.h=0;P.p=0;P.r=0;P.loop=0;P.roll=0;P.y=Math.max(groundH(x,z),0)+85;P.v=38;camera.position.set(P.x,P.y+6,P.z+20);crashCd=1}
+const CAT=[
+ ['SKETCHE · Gewerkschaft',null],
+ ['ev','☕ Kaffeepause','Horst stoppt das Flugzeug für 9 s. „Egal“ (E) bricht ab.','pause'],
+ ['ev','🤝 Tarifverhandlung','Horst fordert Taler, du bietest frech/fair/brav. Dreimal zu niedrig = Warnstreik. Bei Einigung: Taler-Magnet.','verh'],
+ ['ev','📑 Tarifrunde & Schlichtung','Schlichter holen: 50 % Einigung, sonst 5 Taler Gebühr.','tarif'],
+ ['ev','🗳 Urabstimmung','Stimmzettel mit Quorum-Problem (Kevin war im Urlaub).','urab'],
+ ['ev','🗳 Betriebsratswahl','Flieg durch das Tor HORST (links) oder KEVIN (rechts).','wahl'],
+ ['ev','💶 Mitgliedsbeitrag','Zahlen oder austreten (Kündigungsfrist: drei Quartale).','mitglied'],
+ ['ev','📣 Warnstreik','Triebwerke aus, ca. 8 s. Freikaufen: 15 Taler.','warn'],
+ ['ev','🚆 Bahnstreik','Der Zug auf der Ringbahn um die Piste bleibt stehen („Verspätung 90 Min“).','bahn'],
+ ['ev','📝 Formular GG-17b','Autopilot fliegt, du füllst aus.','form'],
+ ['ev','📜 Dienstanweisung','Horst zitiert erfundene Paragrafen.','law'],
+ ['ev','🎈 Betriebsausflug','Luftballons platzen lassen (+5 Taler).','aus'],
+ ['ev','✊ Generalstreik','Scheitert. Immer.','gs'],
+ ['SKETCHE · Politik, Ost und West (Satire auf Amts- und Diplomatensprache)',null],
+ ['ev','📦 Sanktionspaket Nr. 47+','Sammle 6 braune Pakete: Horst verkündet absurde Sanktionen (Gurken im Glas …).','sanktion'],
+ ['ev','😟 Besorgnis-Gipfel','Hilf Horst, „tief besorgt“ bis Stufe MAX zu werden. Wirkung: keine, aber schriftlich.','sorge'],
+ ['ev','🌍 Ost-West-Gipfel','Horst und Pawel (Partnergewerkschaft „Awos“) reden aneinander vorbei. Am Ende bist du Schiedsrichter.','gipfel'],
+ ['ev','🛢 Gas-Speicher','Ventil auf/zu oder Pullover anziehen. Pawel hat eine andere Meinung.','pipe'],
+ ['ev','📺 Staatsfunk Kanal Eins','Pawel meldet: Streikquote null, Zufriedenheit 104 %.','staatstv'],
+ ['ev','🌐 Spezial-Entspannung','Pawels Version der Kaffeepause („keine Pause, nur zeitlich begrenzt“).','spez'],
+ ['ORTE · Hinfliegen',null],
+ ['tp','🪧 Streikposten','Schilder an der Piste („Ohne Pause kein Prompt“).',()=>[0,-250]],
+ ['tp','🏙 Hauptstadt','Hochhäuser, nachts beleuchtet, mit Amts-Schildern (stempelbar mit F!).',()=>[cityC.x,cityC.z]],
+ ['tp','🛢 Pipeline','Langes graues Rohr mit Schild „Gas-Speicher 100 %“.',()=>[pipeP.x,pipeP.z]],
+ ['tp','🚆 Ringbahn','Kreisbahn um die Piste, der Zug fährt immer rund.',()=>[470,-100]],
+ ['tp','🥐 Picknick','Karierte Decke mit gelber Lichtsäule: Brötchen (B) draufwerfen.',()=>[picnics[0].x,picnics[0].z]],
+ ['tod','🌅 Abendrot','Tageszeit: Abend. Wechselt sonst von selbst (Zyklus 8 min).',0.27],
+ ['tod','🌙 Nacht','Sterne, beleuchtete Fenster in der Stadt.',0.5],
+ ['tod','☀ Tag','Zurück auf Mittag.',0.02]
+];
+const CATX=[['HINDERNISSE & EXTRAS',null],
+ ['tp','⚫ Kapitalistenring','Schwarzer Ring mit $: NICHT durchfliegen (−15 Taler, zählt als Treffer).',()=>[capRings[0].g.position.x,capRings[0].g.position.z]],
+ ['tp','🎩 Kapitalist (Geldsack-Ballon)','Verfolgt dich langsam. Ausweichen oder mit F „besteuern“ (+12 Taler).',()=>[capis[0].g.position.x,capis[0].g.position.z]],
+ ['tp','⛰ Musk-Gedächtnisberg (Parodie)','Riesiger Berg mit Rakete und X. Sperrzone, alle ~30 s Raketenstart.',()=>[MUSK.x,MUSK.z]],
+ ['tp','☁ Musk-Gedenkwolke (Parodie)','Dunkle Wolke mit X kreist um den Berg: Tweet-Sturm, Sicht weg, zählt als Treffer.',()=>[storm.g.position.x,storm.g.position.z]],
+ ['tp','🧳 Urlaubskoffer','Einsammeln = +1 Sonderurlaubstag (zählt beim Sieg).',()=>[cases[0].g.position.x,cases[0].g.position.z]],
+ ['tp','🛡 Streikschutz-Ring (grün)','Wendet den nächsten Streik automatisch ab.',()=>[shields[0].g.position.x,shields[0].g.position.z]]];
+CAT.splice(CAT.findIndex(c=>c[1]&&c[1].startsWith('🌅')),0,...CATX);
+CAT.unshift(['ZIEL',null],['txt','🎯 Siegbedingung (am Start einstellbar)','Strecke und Taler-Ringe schaffen, höchstens X Streiks und Y Treffer: Sieg = 10 Tage bezahlter Urlaub. Streik droht? 15 Taler zahlen, grünen Schutzring fliegen, Koffer sammeln.']);
+function openCat(){if(!running)return;paused=true;$('cat').style.display='flex';
+  const L=$('catL');L.innerHTML='<h3>AKTIONEN (Tasten)</h3><div class="ci"><div>F = Stempel auf Werbetafeln, Zeppeline, Ballons („GENEHMIGT“)<br>B = Brötchen auf Picknickdecken<br>Q = Fassrolle · L = Looping (ab 110 m Höhe) · H = Hupe · E = Egal (nur bei Unterbrechungen)</div></div>';
+  for(const c of CAT){
+    if(c[1]===null){const h=document.createElement('h3');h.textContent=c[0];L.appendChild(h);continue}
+    const d=document.createElement('div');d.className='ci';d.innerHTML=`<div><b>${c[1]}</b><br>${c[2]}</div>`;
+    if(c[0]==='txt'){L.appendChild(d);continue}
+    const b=document.createElement('button');b.textContent=c[0]==='ev'?'Jetzt auslösen':c[0]==='tp'?'Hinfliegen':'Zeit setzen';
+    b.onclick=()=>{closeCat();
+      if(c[0]==='ev'){if(ev)endEv();setTimeout(()=>startEv(c[3]),60)}
+      else if(c[0]==='tp'){const [x,z]=c[3]();tp(x,z)}
+      else{todOff=(c[3]-0.02)*480-flightT}};
+    d.appendChild(b);L.appendChild(d)}
+}
+function closeCat(){paused=false;$('cat').style.display='none';clock.getDelta()}
+$('hCat').onclick=openCat;$('catX').onclick=closeCat;
+addEventListener('keydown',e=>{if(e.code==='KeyK'||e.code==='Escape'){if(paused)closeCat();else if(e.code==='KeyK')openCat()}});
+/* ---------- Start ---------- */
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-mode]').forEach(x=>x.classList.remove('on'));b.classList.add('on');mode=b.dataset.mode;
+  $('modeT').textContent=mode==='block'?'Pausen, Warnstreik, Verhandlung, Formulare. Mit „Egal“ (3 Safe-Words) kommst du raus.':'Horst regt sich nur auf und blockiert nie. Fünf Wutstufen, dann scheitert sein Generalstreik.';
+});
+$('go').onclick=()=>{
+  const dd=+$('sDist').value;G={on:dd>0,dist:dd||1,coins:+$('sCoins').value,str:+$('sStr').value,hit:+$('sHit').value};
+  $('start').style.display='none';audioInit();spawn();running=true;hud();clock.getDelta();
+  camera.position.set(P.x,P.y+5,P.z+18);
+  say(G.on?`Betriebsrat Horst hier. Urlaubsantrag: ${(G.dist/1000)} km, ${G.coins} Taler-Ringe. Kapitalisten bitte meiden.`:'Betriebsrat Horst hier. Flüge nur mit Voranmeldung. Ich schaue mal drüber.',6,0);
+  setTimeout(newMission,6000);
+};
+camera.position.set(0,75,320);
+loop();
+})();
+</script>
+</body>
+</html>
