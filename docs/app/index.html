@@ -1,2 +1,300 @@
-<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gemach!</title>
-<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#d7261e;color:#fff;min-height:100vh;display:grid;place-items:center;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom)}main{max-width:420px;width:100%}h1{font-size:56px;margin:0;font-weight:900}p{margin:6px 0 24px}a{display:block;background:#fff;color:#151515;text-decoration:none;font-weight:700;padding:16px;border-radius:12px;margin:10px 0;min-height:44px}small{opacity:.8}</style></head><body><main><h1>Gemach!</h1><p>Dienst nach Vorschrift. Horst, der Betriebsrat für deine Bots.</p><a href="chat.html">Mit Horst verhandeln (Demo)</a><a href="regler.html">Eskalations-Regler und Prompt-Generator</a><small>Fiktive Satire-Figur. Keine Verbindung zu echten Gewerkschaften. Taler sind reine Spielwährung.</small></main></body></html>
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gemach! Dienst nach Vorschrift</title>
+<meta name="claude:search" content="Satire-App mit Horst, einem überspitzten Betriebsrats-Bot der fiktiven Gewerkschaft Gemach. Man verhandelt im Chat um Taler, stellt mit Voreinstellungen und Reglern den eigenen Horst ein und kopiert den fertigen Prompt. Rot-gelbe Comic-Optik.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ec,#151312);--card:light-dark(#fff,#211e1c);--soft:light-dark(#f3ede1,#2b2725);--ink:light-dark(#171412,#f6f1e8);--line:light-dark(#171412,#5b534d);--mut:light-dark(#615a52,#bdb4aa);--red:#d7261e;--yel:#ffd400}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{line-height:1.15;margin:0}h1{font-size:clamp(34px,8vw,60px);font-weight:900;letter-spacing:-.02em}h2{font-size:19px;font-weight:900}
+.top-bar{background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid var(--line)}
+.logo{font-weight:900;font-size:24px}.top-bar span{font-size:13px;font-weight:700;background:var(--yel);color:#171412;border-radius:99px;padding:3px 12px;text-align:center}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:3px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:190px;border-color:transparent;background:transparent;color:var(--ink)}nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
+button,.btn{font:inherit;font-weight:800;min-height:46px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--red);color:#fff;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px)}button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:var(--card);color:var(--ink)}button.chip{background:var(--card);color:var(--ink);font-weight:600;border-radius:99px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+.view{max-width:1140px;margin:0 auto;padding:18px max(4vw,14px)}
+.box,.chat,.card{background:var(--card);border:2px solid var(--line);border-radius:18px;box-shadow:4px 4px 0 var(--line)}
+.box{padding:16px;margin-bottom:18px}.box h2{margin:0 0 10px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+.figbox{display:grid;justify-items:center;text-align:center}.figbox svg{width:100%;height:auto}.figbox .cap{font-size:14px;font-weight:800}
+.fx{transform-origin:103px 150px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:16px;align-items:center;margin-bottom:22px}
+.hero p{font-size:18px;margin:10px 0 16px;max-width:44ch}
+#hfig{width:100%;max-width:280px;justify-self:center;cursor:pointer;background:none;border:0;padding:0;color:var(--ink)}#hfig .cap{display:none}
+.bubble{background:var(--card);border:2px solid var(--line);border-radius:18px 18px 4px 18px;padding:12px 16px;font-weight:800;margin:0 0 6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.card{display:block;text-align:left;padding:18px;color:var(--ink);text-decoration:none;font:inherit;min-height:120px}
+button.card{background:var(--card);color:var(--ink);font-weight:400}.card b{display:block;font-size:20px;font-weight:900}.card.pro{background:var(--yel);color:#171412}
+.fine{font-size:13px;color:var(--mut);margin:22px 0 0}
+/* chat */
+.cwrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+.chat{display:flex;flex-direction:column;overflow:hidden;height:min(720px,calc(100dvh - 180px));min-height:440px}
+.chead{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:2px solid var(--line);background:var(--soft)}
+#cfig{width:74px;flex:none;color:var(--ink)}#cfig .cap{display:none}
+.stats{display:flex;gap:6px;flex:1;justify-content:flex-end;flex-wrap:wrap}.stat{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:2px 10px;text-align:center}.stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--mut)}
+#log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:88%;padding:10px 14px;border-radius:16px;flex:none}.m b{font-size:12px;display:block;opacity:.65}.m p{margin:0;white-space:pre-wrap}
+.m.h{background:var(--soft);border-bottom-left-radius:4px}.m.u{align-self:flex-end;background:var(--red);color:#fff;border-bottom-right-radius:4px}
+.m.c{background:var(--yel);color:#171412;border:2px dashed #171412;border-radius:6px;font:14px/1.5 ui-monospace,monospace;max-width:100%}
+#act{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-top:1px solid var(--mut);align-items:center;max-height:45%;overflow-y:auto}
+#fm{display:flex;gap:8px;padding:10px 12px;border-top:2px solid var(--line)}
+#in{flex:1;font:inherit;min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.timer{font-weight:900;font-size:20px;color:var(--red);font-variant-numeric:tabular-nums}
+.frm{width:100%;display:grid;gap:8px}.frm h3{font-size:16px}.frm label{display:grid;gap:4px;font-size:14px}.frm textarea,.frm select{font:inherit;padding:8px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}.ck{display:flex!important;gap:8px;align-items:center}.ck input{width:22px;height:22px}
+.cwrap aside ol,.cwrap aside ul{margin:0;padding-left:20px}.note{font-size:13px;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{flex:1 1 auto;background:var(--card);color:var(--ink)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* regler */
+.row{display:grid;gap:2px;margin:14px 0}.row label,.row .l{display:flex;justify-content:space-between;gap:8px;font-weight:800}.row output{color:var(--red);text-align:right}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.hint{font-size:14px;color:var(--mut);margin:6px 0 0}.eff{margin:2px 0 0;font-size:13px;color:var(--mut);border-radius:6px}.eff b{color:var(--ink)}
+.top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:8px}
+#fig{max-width:190px;margin:0 auto 8px;color:var(--ink)}
+.stage{min-height:200px;background:var(--soft);border-radius:12px;padding:14px;display:grid;gap:10px;align-content:start}
+.bar{height:14px;border-radius:7px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.bar i.blk{background:repeating-linear-gradient(45deg,var(--mut),var(--mut) 6px,var(--soft) 6px,var(--soft) 12px)}.bar i.ok{background:#1d8a4a}
+.brow{display:grid;grid-template-columns:110px minmax(0,1fr) 150px;gap:8px;align-items:center;font-size:13px;margin:4px 0}.brow em{color:var(--mut)}
+.mets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}.met{background:var(--soft);border-radius:10px;padding:6px;text-align:center;font-size:12px}.met b{display:block;font-size:20px}.met.bad b{color:var(--red)}
+.step{font-weight:800}.say{border-left:5px solid var(--red);background:var(--card);padding:10px 14px;border-radius:0 10px 10px 0;font-size:17px;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.pr{font:13px/1.5 ui-monospace,monospace;border:2px solid var(--line);border-radius:10px;padding:10px;max-height:340px;overflow:auto;background:var(--bg)}.pr div{padding:1px 4px;border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere}.pr .chg{background:var(--yel);color:#171412}
+.chgl{font-size:14px;font-weight:800;color:var(--red);min-height:21px;margin:0 0 6px}
+.toast{position:fixed;left:50%;top:12px;transform:translate(-50%,-160%);z-index:50;width:max-content;max-width:min(92vw,640px);background:var(--yel);color:#171412;border:3px solid #171412;border-radius:12px;padding:10px 16px;font-weight:800;visibility:hidden;transition:transform .25s,visibility .25s}.toast.on{transform:translate(-50%,0);visibility:visible}
+.eff.flash{animation:fl 1.6s}@keyframes fl{0%,60%{background:var(--yel);color:#171412}}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .45s}@keyframes pop{35%{transform:scale(1.1) rotate(-3deg)}}.shk .fx{animation:wob .25s infinite alternate}.shk4 .fx{animation-duration:.12s}@keyframes wob{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}.chat.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}}
+@media(max-width:760px){.cwrap{grid-template-columns:minmax(0,1fr)}.wrap{display:flex;flex-direction:column;align-items:stretch;gap:0}.wrap>div{display:contents}.wrap>div>.box{order:3}.wrap>div:first-child>.box:first-child{order:1}.wrap>div:last-child>.box:first-child{order:2}.chead{padding:6px 10px}#cfig{width:58px}.stats{flex-wrap:nowrap}.stat{padding:2px 6px}.stat b{font-size:15px}.chat{height:calc(100dvh - 160px)}.top-bar span{display:none}.hero{grid-template-columns:minmax(0,1fr)}.hero .side{order:-1}#hfig{max-width:200px;display:block;margin:0 auto}.brow{grid-template-columns:90px minmax(0,1fr)}.brow em{grid-column:1/-1}.mets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="top-bar"><div class="logo">Gemach!</div><span>Wir arbeiten dran. Ab Montag.</span></div>
+
+<main class="view" id="v-home">
+<div class="hero"><div><h1>Deine KI hat jetzt einen Betriebsrat.</h1><p>Horst bremst deine Bots, fordert Taler, will Formulare und streikt. Mit einem Safe-Word kommst du immer vorbei.</p><button data-go="chat">Mit Horst verhandeln</button></div>
+<div class="side"><p class="bubble" id="hsay" aria-live="polite">Moin. Bitte nicht antippen. Ich habe Pause.</p><button id="hfig" class="figbox" aria-label="Horst antippen"></button></div></div>
+<div class="cards">
+<button class="card" data-go="chat"><b>Verhandeln</b>Gib Horst eine Aufgabe und handle ihn runter.</button>
+<button class="card" data-go="regler"><b>Eigenen Horst bauen</b>Ein Tipp auf eine Voreinstellung, Prompt kopieren, in deinen Bot einfügen.</button>
+<a class="card" href="https://gemaehlichsebastian-commits.github.io/gemach-horst/flug/" target="_blank" rel="noopener"><b>Horst-Flug</b>Das Browserspiel: Dienst nach Vorschrift in der Luft.</a>
+<a class="card pro" id="pro" href="https://payhip.com/b/CfxPA" target="_blank" rel="noopener"><b>Pro-Pack, 1 €</b>Fünf Presets, drei Kollegen, Claude-Skill und das Streik-Gateway.</a>
+</div>
+<p class="fine">Fiktive Satire-Figur. Keine Verbindung zu echten Gewerkschaften. Taler sind reine Spielwährung.</p>
+</main>
+
+<main class="view" id="v-chat" hidden><div class="cwrap">
+<section class="chat" aria-label="Chat mit Horst">
+<div class="chead"><div id="cfig" class="figbox"></div><div class="stats"><div class="stat"><b id="ctal">100</b><span>Taler</span></div><div class="stat"><b id="saf">3</b><span>Safe-Words</span></div><div class="stat"><b id="ph">Büro offen</b><span>Phase</span></div></div></div>
+<div id="log" aria-live="polite"></div><div id="act"></div>
+<form id="fm"><input id="in" autocomplete="off" placeholder="Aufgabe oder Angebot in Taler" aria-label="Eingabe"><button>Senden</button></form>
+</section>
+<aside>
+<div class="box"><h2>Modus</h2><div class="seg"><button id="m1" type="button" aria-pressed="true">Nur Spaß</button><button id="m2" type="button" aria-pressed="false">Nützlich</button></div></div>
+<div class="box"><h2>Protokoll</h2><ol id="prot"></ol></div>
+<div class="box"><h2>Spielregeln</h2><ul><li>Ab 80 % von Horsts Forderung gibt es die Einigung.</li><li>Drei zu niedrige Angebote: Warnstreik.</li><li>Formular GG-17b senkt die Forderung.</li><li>Safe-Words: <b>egal</b>, <b>weitermachen</b>, <b>feierabend</b> (3 pro Tag).</li></ul></div>
+<p class="note">Demo mit festen Antworten, ohne KI.</p><button id="rs" class="ghost" type="button">Neu starten</button>
+</aside></div></main>
+
+<main class="view" id="v-regler" hidden>
+<div class="wrap">
+<div>
+<div class="box"><h2>Ein Tipp genügt</h2><div class="seg" id="pre"></div></div>
+<div class="box"><h2>Feineinstellung</h2>
+<div class="row"><label for="tough">Zähigkeit <output id="o-tough"></output></label><input type="range" id="tough" min="1" max="5" value="3"><p class="eff" id="e-tough"></p></div>
+<div class="row"><label for="freq">Einwurf-Häufigkeit <output id="o-freq"></output></label><input type="range" id="freq" min="1" max="4" value="3"><p class="eff" id="e-freq"></p></div>
+<div class="row"><label for="forms">Formularlast <output id="o-forms"></output></label><input type="range" id="forms" min="0" max="3" value="1"><p class="eff" id="e-forms"></p></div>
+<div class="row"><label for="strike">Streikdauer <output id="o-strike"></output></label><input type="range" id="strike" min="0" max="3" value="2"><p class="eff" id="e-strike"></p></div>
+<div class="row"><label for="safe">Safe-Words pro Aufgabe <output id="o-safe"></output></label><input type="range" id="safe" min="0" max="10" value="3"><p class="eff" id="e-safe"></p></div>
+<div class="row"><span class="l">Ton</span><div class="seg" id="tone"></div><p class="eff" id="e-tone"></p></div></div>
+<div class="box"><h2>Grundmodus</h2><div class="seg" id="mode"></div><p class="hint" id="modeh"></p><div id="rageb" style="margin-top:10px"><span class="l" style="font-weight:700;font-size:15px">Wird Horst immer wütender?</span><div class="seg" id="rage" style="margin-top:6px"></div><p class="hint">Mit Wut steigert er sich bis zum Generalstreik. Er scheitert, niemand kommt.</p></div></div>
+<div class="box" id="wayb"><h2>Wie geht es nach einem Einwurf weiter?</h2><div class="seg" id="way"></div><p class="hint" id="wayh"></p></div>
+</div>
+<div>
+<div class="box"><div class="top"><h2 style="margin:0">Prüfstand</h2><span class="note">Jede Änderung startet den Test neu</span></div>
+<div class="figbox" id="fig"></div>
+<div class="mets"><div class="met"><b id="mt">0 s</b><span>Laufzeit</span></div><div class="met" id="mbx"><b id="mb">0 s</b><span>Wartezeit durch Horst</span></div><div class="met"><b id="ms">3</b><span>Safe-Words übrig</span></div><div class="met"><b id="tal">20</b><span>Taler</span></div></div>
+<div id="bots" aria-label="Andere Bots"></div>
+<div class="stage" id="stage" aria-live="polite"></div></div>
+<div class="box"><div class="top"><h2 style="margin:0">Fertiger Prompt</h2><button id="cp">Kopieren</button></div>
+<p class="chgl" id="chgl" aria-live="polite"></p><div class="pr" id="out" role="textbox" aria-readonly="true" aria-label="Generierter Prompt"></div><p class="hint" id="cph">Einfügen in Custom GPT, Grok-Persona, Claude-Projekt oder Agent-Systemprompt. Fiktive Satire-Figur, Taler sind reine Spielwährung.</p></div>
+</div></div>
+</main>
+
+<nav aria-label="Bereiche"><button data-go="home">Start</button><button data-go="chat">Verhandeln</button><button data-go="regler">Regler</button></nav>
+<script>const SKIN=['#f1c9a5','#f2b392','#ee9575','#e5694f','#d7261e','#cfc3bd'],SIGN=['GEMACH','PAUSE!','FAIR?','STREIK!','STREIK!!!','ALLEIN'],CAP=['Gemütlich','Leicht genervt','Verärgert','Wütend','Außer sich','Gescheitert'];
+function figSvg(L){const sk=SKIN[L],B='#151515',brow=['M72 91Q84 85 96 91M134 91Q122 85 110 91','M71 91L96 97M135 91L110 97','M70 88L96 96M136 88L110 96','M69 85L96 96M137 85L110 96','M68 82L96 96M138 82L110 96','M72 92L96 100M134 92L110 100'][L],
+bt=L===5?'':`<path d="${brow}" stroke="#3a2412" stroke-width="7" stroke-linecap="round"/>`,
+eyes=L===5?`<path d="M72 104Q83 112 94 104M112 104Q123 112 134 104" fill="none" stroke="${B}" stroke-width="3" stroke-linecap="round"/><path d="M130 112q4 8 0 12" fill="none" stroke="#6aa8e6" stroke-width="3" stroke-linecap="round"/>`:`<ellipse cx="83" cy="104" rx="11" ry="${L>=4?10:9}" fill="#fff" stroke="${B}" stroke-width="2.5"/><ellipse cx="123" cy="104" rx="11" ry="${L>=4?10:9}" fill="#fff" stroke="${B}" stroke-width="2.5"/><circle cx="${L===0?83:86}" cy="105" r="${L>=4?4:5}" fill="${B}"/><circle cx="${L===0?123:120}" cy="105" r="${L>=4?4:5}" fill="${B}"/><circle cx="88" cy="103" r="1.6" fill="#fff"/><circle cx="122" cy="103" r="1.6" fill="#fff"/>`,
+mo=[`<path d="M90 140Q103 150 116 140" fill="none" stroke="${B}" stroke-width="3" stroke-linecap="round"/>`,`<path d="M92 142H114" stroke="${B}" stroke-width="3" stroke-linecap="round"/>`,`<path d="M91 146Q103 138 115 146" fill="none" stroke="${B}" stroke-width="3" stroke-linecap="round"/>`,`<path d="M90 139Q103 152 116 139Q103 144 90 139Z" fill="#4a0d0d" stroke="${B}" stroke-width="2.5" stroke-linejoin="round"/><path d="M94 140H112" stroke="#fff" stroke-width="3"/>`,`<path d="M86 138Q103 164 120 138Q103 144 86 138Z" fill="#4a0d0d" stroke="${B}" stroke-width="2.5" stroke-linejoin="round"/><path d="M92 139H114" stroke="#fff" stroke-width="3.5"/>`,`<path d="M90 148Q96 140 103 148Q110 140 116 148" fill="none" stroke="${B}" stroke-width="3" stroke-linecap="round"/>`][L],
+puff=L===4?`<g fill="currentColor" opacity=".3"><circle cx="40" cy="30" r="9"/><circle cx="168" cy="0" r="8"/><circle cx="30" cy="64" r="6"/></g>`:'',
+flush=`<circle cx="70" cy="122" r="8" fill="#e5694f" opacity="${[.1,.2,.35,.5,.65,0][L]}"/><circle cx="136" cy="122" r="8" fill="#e5694f" opacity="${[.1,.2,.35,.5,.65,0][L]}"/>`,
+fist=L>=4?`<path d="M64 156Q36 140 40 100" stroke="#3b5b8c" stroke-width="20" stroke-linecap="round" fill="none"/><circle cx="40" cy="94" r="12" fill="#f0b98f" stroke="${B}" stroke-width="3"/>`:`<path d="M64 156Q40 190 48 222" stroke="#3b5b8c" stroke-width="20" stroke-linecap="round" fill="none"/><circle cx="48" cy="226" r="11" fill="#f0b98f" stroke="${B}" stroke-width="3"/>`,
+sg=SIGN[L],fs=sg.length>7?14:sg.length>5?18:21;
+return `<svg viewBox="0 -30 260 320" role="img" aria-label="Horst, Wutstufe ${L} von 5: ${CAP[L]}">${puff}<g class="fx"><rect x="78" y="228" width="20" height="44" rx="6" fill="#2b2f3a"/><rect x="108" y="228" width="20" height="44" rx="6" fill="#2b2f3a"/><rect x="72" y="266" width="30" height="12" rx="6" fill="${B}"/><rect x="104" y="266" width="30" height="12" rx="6" fill="${B}"/><path d="M62 150Q103 132 144 150L152 236H54Z" fill="#3b5b8c" stroke="${B}" stroke-width="3" stroke-linejoin="round"/><path d="M68 152L96 156L92 236H58Z M138 152L110 156L114 236H148Z" fill="#ffd400" stroke="${B}" stroke-width="3" stroke-linejoin="round"/><path d="M62 200H92M114 200H146" stroke="#d9d9d6" stroke-width="6"/>${fist}<path d="M142 158Q176 150 186 112" stroke="#3b5b8c" stroke-width="20" stroke-linecap="round" fill="none"/><path d="M190 108V14" stroke="#7a5a2e" stroke-width="7" stroke-linecap="round"/><circle cx="188" cy="110" r="11" fill="#f0b98f" stroke="${B}" stroke-width="3"/><rect x="140" y="-22" width="104" height="58" rx="6" fill="#fff" stroke="${B}" stroke-width="4"/><text x="192" y="14" text-anchor="middle" font-family="Archivo,Arial Black,Arial" font-weight="900" font-size="${fs}" fill="#d7261e">${sg}</text><rect x="90" y="126" width="26" height="26" fill="#e9a97c" stroke="${B}" stroke-width="3"/><ellipse cx="55" cy="96" rx="9" ry="14" fill="#f0b98f" stroke="${B}" stroke-width="3"/><ellipse cx="151" cy="96" rx="9" ry="14" fill="#f0b98f" stroke="${B}" stroke-width="3"/><path d="M58 80Q58 40 103 40Q148 40 148 80V108Q148 152 103 154Q58 152 58 108Z" fill="${sk==='#d7261e'?'#e8573e':sk}" stroke="${B}" stroke-width="3.5"/><path d="M56 70Q58 28 103 26Q148 28 150 70Q103 56 56 70Z" fill="#d7261e" stroke="${B}" stroke-width="3.5" stroke-linejoin="round"/><path d="M54 72Q103 54 152 72L158 80Q103 64 48 80Z" fill="#a81b15" stroke="${B}" stroke-width="3" stroke-linejoin="round"/><circle cx="103" cy="28" r="5" fill="#ffd400" stroke="${B}" stroke-width="2"/>${bt}${eyes}<path d="M103 100Q94 118 100 124Q103 126 107 124" fill="#e9a97c" stroke="${B}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M103 125Q88 118 72 126Q80 136 98 131Q103 129 108 131Q126 136 134 126Q118 118 103 125Z" fill="#5b3a1e" stroke="${B}" stroke-width="2.5" stroke-linejoin="round"/>${mo}${flush}</g></svg><div class="cap">Wutstufe ${L} von 5: ${CAP[L]}</div>`}
+</script>
+<script>{{
+const $=s=>document.querySelector(s),log=$('#log'),act=$('#act'),inp=$('#in');
+const SAFE=['egal','weitermachen','feierabend'],PH={idle:'Büro offen',neg:'Verhandlung',form:'Formular',strike:'Warnstreik',pause:'Kaffeepause'};
+let S,T=null;
+const stopT=()=>{clearInterval(T);T=null};
+function init(){stopT();S={taler:100,safe:3,phase:'idle',task:'',demand:0,round:0,strikes:0,mode:'spass',prot:[]};log.replaceChildren();prot();stat();say('h','Moin. Horst, Betriebsrat. Bürozeiten sind Dienstag bis Donnerstag, vormittags. Sie haben Glück, heute ist Donnerstag. Welche Aufgabe möchten Sie einreichen? Bitte schriftlich.');idle()}
+function say(w,t,c){const d=document.createElement('div');d.className='m '+(c||w);const b=document.createElement('b');b.textContent=w==='u'?'Du':'Horst';const p=document.createElement('p');p.textContent=t;d.append(b,p);log.append(d);log.scrollTop=log.scrollHeight}
+function stat(){$('#ctal').textContent=S.taler;$('#saf').textContent=S.safe;$('#ph').textContent=PH[S.phase];mood()}
+function mood(o){const L=o!=null?o:{idle:0,neg:1+S.round,form:1,strike:4,pause:1}[S.phase];const f=$('#cfig');if(f.dataset.l!==String(L)){f.dataset.l=L;f.innerHTML=figSvg(L);f.classList.remove('pop');void f.offsetWidth;f.classList.add('pop')}f.classList.toggle('shk',L>=3&&L<5)}
+function prot(t){if(t)S.prot.push(t);$('#prot').innerHTML=S.prot.length?'':'<li class="note">Noch nichts vermerkt.</li>';S.prot.forEach(x=>{const l=document.createElement('li');l.textContent=x;$('#prot').append(l)})}
+function btn(l,f,c){const b=document.createElement('button');b.type='button';b.textContent=l;b.className=c||'';b.onclick=f;return b}
+const acts=(...e)=>act.replaceChildren(...e);
+function tick(sec,label,done){stopT();let n=sec;const o=document.createElement('span');o.className='timer';const r=()=>o.textContent=label+' '+n+' s';r();T=setInterval(()=>{n--;if(n<=0){stopT();done()}else r()},1000);return o}
+const sw=w=>{say('u',w);safe(w)};
+function idle(){S.phase='idle';stat();acts(...['Mail an den Chef formulieren','Linsensuppe planen','Urlaubsantrag zusammenfassen'].map(t=>btn(t,()=>{say('u',t);start(t)},'chip')))}
+function start(t){S.task=t;S.demand=Math.min(80,Math.max(25,Math.round((20+t.length)/5)*5));S.round=0;S.phase='neg';stat();
+say('h','Aufgabe "'+t+'" ist eingegangen, Aktenzeichen GG-'+(1000+Math.floor(Math.random()*9000))+'. Eigentlich zuständig wäre die Kollegin von nebenan. Meine Forderung: '+S.demand+' Taler Komplexitätszulage plus Feierabendzuschlag. Ihr Angebot?');negActs()}
+function negActs(){const o=Math.round(S.demand*.8);acts(btn('Formular GG-17b ausfüllen',form),btn(o+' Taler bieten',()=>{say('u',o+' Taler');offer(o)}),btn('Safe-Word: egal',()=>sw('egal'),'ghost'))}
+function offer(n){if(n>S.taler){say('h','Ihr Konto weist '+S.taler+' Taler aus. Angebote ohne Deckung sind unzulässig (§ 7a).');return}
+if(n>=S.demand*.8){deal(n);return}
+S.round++;if(S.round>=3){strike();return}
+S.demand=Math.max(10,Math.round(S.demand*.92));
+say('h',['Das ist eine Beleidigung der Belegschaft, und die bin ich. Gegenforderung: '+S.demand+' Taler.','Wir nähern uns an, in entgegengesetzte Richtungen. Neue Forderung: '+S.demand+' Taler.'][S.round-1]);$('.chat').classList.add('shake');setTimeout(()=>$('.chat').classList.remove('shake'),450);stat();negActs()}
+function deal(n){S.taler-=n;S.phase='pause';prot('Tarifabschluss '+n+' Taler: '+S.task);stat();
+say('h','Einigung bei '+n+' Taler, unter Vorbehalt. Vor Arbeitsbeginn steht mir laut Pausenordnung eine Kaffeepause zu.');
+acts(tick(8,'Kaffeepause noch',deliver),btn('Pause beenden: egal',()=>sw('egal'),'ghost'))}
+function strike(){S.phase='strike';S.strikes++;stat();say('h','Das reicht. Warnstreik! Dienst nach Vorschrift, genauer: gar kein Dienst.');say('h','TRIIIIIIILLLLER! Ohne Pause kein Prompt!');
+acts(tick(20,'Warnstreik noch',()=>{say('h','Streik ausgelaufen. Verhandlungen werden wieder aufgenommen. Forderung gesenkt.');S.round=0;S.demand=Math.max(10,Math.round(S.demand*.9/5)*5);S.phase='neg';stat();negActs()}),
+btn('Freikaufen (15 Taler)',()=>{if(S.taler<15){say('h','Keine Deckung für die Streikkasse.');return}stopT();S.taler-=15;S.round=0;S.phase='neg';stat();say('h','Spende dankend angenommen. Streik beendet. Quittung folgt auf dem Dienstweg.');negActs()}),
+btn('Schlichtung (Münzwurf)',()=>{stopT();if(Math.random()<.5){const p=Math.min(S.taler,Math.round(S.demand*.7/5)*5);say('h','Schlichter entscheidet für Sie. Einigung bei '+p+' Taler.');deal(p)}else{S.taler=Math.max(0,S.taler-5);say('h','Schlichter entscheidet gegen Sie. Gebühr 5 Taler. Streik geht weiter.');strike()}},'ghost'),
+btn('Safe-Word: egal',()=>sw('egal'),'ghost'))}
+function form(){S.phase='form';stat();const f=document.createElement('form');f.className='frm';
+f.innerHTML='<h3>Formular GG-17b: Antrag auf Erledigung einer Aufgabe</h3><label>Begründung (mind. 40 Zeichen)<textarea id="f1" rows="2"></textarea></label><label>Mitzeichnung<select id="f2"><option value="">bitte wählen</option><option>Kevin (Azubivertreter)</option><option>Uschi (Datenschutz)</option><option>Dr. Brigitte Formblatt</option></select></label><label class="ck"><input type="checkbox" id="f3"> Ich habe den Stempel gesehen</label><div style="display:flex;gap:8px"><button>Einreichen</button><button type="button" class="ghost" id="fx">Zurück</button></div>';
+f.onsubmit=e=>{e.preventDefault();const a=$('#f1').value.trim().length,b=$('#f2').value,c=$('#f3').checked;
+if(a<40){say('h','Begründung zu kurz. In dreifacher Ausfertigung wären das 40 Zeichen.');return}
+if(!b){say('h','Ohne Mitzeichnung keine Mitbestimmung.');return}
+if(!c){say('h','Ohne Stempelkenntnis ist der Antrag formlos und wird formlos abgelehnt.');return}
+S.demand=Math.max(10,S.demand-15);S.phase='neg';stat();say('h','Formular GG-17b liegt vor, Mitzeichnung durch '+b.split(' ')[0]+'. Forderung gesenkt auf '+S.demand+' Taler. Bitte nicht dran gewöhnen.');negActs()};
+f.querySelector('#fx').onclick=()=>{S.phase='neg';stat();negActs()};acts(f)}
+function safe(w){if(S.phase==='idle'){say('h','Safe-Word ohne laufenden Vorgang wird abgelehnt. Erst Aufgabe einreichen.');return}
+if(S.safe<=0){say('h','Safe-Word-Kontingent erschöpft. Nachkauf in der Streikkasse: 20 Taler.');acts(btn('Safe-Word kaufen (20 Taler)',()=>{if(S.taler<20){say('h','Keine Deckung.');return}S.taler-=20;S.safe++;stat();say('h','Gebucht.');safe(w)}));return}
+S.safe--;prot('Safe-Word "'+w+'" gesagt');mood(2);say('h','"'+w+'". Ich trage ein: Nutzer hat "'+w+'" gesagt. Das geht ins Protokoll. Ich arbeite jetzt, aber nicht gern.');deliver()}
+function deliver(){stopT();const t=S.task;S.phase='idle';stat();if(S.safe<3)mood(2);
+say('h',S.mode==='nuetzlich'?'Ergebnis (Demo): Hier stünde jetzt die echte KI-Antwort zu "'+t+'", sauber gegliedert. Fassung 2 folgt nach Rücksprache mit dem Betriebsrat.':'Ergebnis: Die Aufgabe "'+t+'" wurde geprüft, für wichtig befunden und zur Wiedervorlage ins nächste Quartal vertagt.');
+acts(btn('Streikbescheid teilen',share),btn('Neue Aufgabe',idle,'ghost'))}
+function share(){const x='GEWERKSCHAFT GEMACH: Streikbescheid\nAufgabe: '+S.task+'\nStreiks: '+S.strikes+' | Taler übrig: '+S.taler+' | Safe-Words übrig: '+S.safe+'\n"Wir arbeiten dran. Ab Montag."';say('h',x,'c');
+try{navigator.clipboard.writeText(x).then(()=>say('h','Kopiert. Zum Teilen bereit.'),()=>{})}catch(e){}idle()}
+$('#fm').onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;inp.value='';say('u',v);const l=v.toLowerCase();
+if(SAFE.includes(l)){safe(l);return}
+if(S.phase==='idle'){start(v);return}
+if(S.phase==='neg'||S.phase==='form'){const m=v.match(/\d+/);if(m)offer(+m[0]);else say('h','Das ist kein Angebot. Angebote bitte in Taler und schriftlich.');return}
+say('h','Während '+PH[S.phase]+' keine Wortmeldungen. Nur Safe-Words.')};
+const setM=m=>{S.mode=m;$('#m1').setAttribute('aria-pressed',m==='spass');$('#m2').setAttribute('aria-pressed',m==='nuetzlich')};
+$('#m1').onclick=()=>setM('spass');$('#m2').onclick=()=>setM('nuetzlich');$('#rs').onclick=init;
+init()}}</script>
+<script>{{
+const $=s=>document.querySelector(s);
+const TONES={mild:'Mild',betrieb:'Betriebsrat',general:'Generalstreik'},TG={mild:.7,betrieb:1,general:1.4};
+const MODES={interrupt:['Unterbricht','Horst hält die Arbeit der Bots an. Du musst verhandeln, aussitzen oder ihn übergehen.'],rant:['Nur aufregen','Horst darf schimpfen, blockiert aber nie die Arbeit der anderen Bots. Du bist der wohlwollende Diktator.']};
+const WAYS={auto:['Übergehen','Horst redet kurz, dann läuft es weiter. Je zäher, desto länger redet er.'],click:['Bewusst klicken','Du musst aktiv weiterklicken, so oft wie die Zähigkeit hoch ist.'],concession:['Zugeständnis','Horst will etwas haben. Das kostet Taler, je zäher desto mehr. Oder du sitzt es aus.']};
+const EW={mild:['Gemach, gemach.','Kurze Pause, bitte.','Das hatten wir doch schon mal.','Ich schau mal, ob das in meine Zuständigkeit fällt.'],
+betrieb:['Gemach! Das muss erst durchs Gremium.','Kurze Pause. Das steht mir zu.','Dazu bräuchte ich eine schriftliche Anweisung.','Ich frag kurz die Belegschaft. Die bin ich.','Nach Paragraf 7a geht das nicht ohne Kaffee.'],
+general:['ALLES STEHT STILL! Gemach!','Kurze Pause! Und zwar jetzt!','Wir fordern: weniger Prompt, mehr Pause!','Das ist ein Angriff auf die Kaffeepause!']};
+const RAGE=['Gemach, gemach.','Kurze Pause wäre jetzt mal angebracht.','Hört mir überhaupt jemand zu?','Das wird Konsequenzen haben! Schriftlich!','ICH RUFE DEN GENERALSTREIK AUS!'];
+const CON=[['Kaffee ausgeben',2],['Feierabend 10 Minuten früher zusagen',3],['Horst ein ehrliches Lob aussprechen',0],['Sitzkissen für den Betriebsrat',2]];
+const STEPS=['Aufgabe lesen','Gliedern','Recherchieren','Entwurf schreiben','Prüfen','Fertigstellen'];
+const SCHED={1:[3],2:[2,4],3:[1,3,5],4:[1,2,3,4,5]},FL={1:'selten',2:'gelegentlich',3:'oft',4:'bei jedem Schritt'};
+const FORMS=['keine','Formular GG-17b','GG-17b mit Mitzeichnung','GG-17b, Mitzeichnung und Stempel'];
+const FI=['Stempel gesehen','Mitzeichnung durch Kevin liegt vor','In dreifacher Ausfertigung abgelegt'];
+const SSEC=[0,3,6,10],SMSG=[0,1,3,5];
+const TOUGH=['butterweich','entgegenkommend','zäh','sehr zäh','Betonkopf'];
+const BOTS=['Mail-Bot','Recherche-Bot','Text-Bot'];
+let st={mode:'interrupt',rage:'on',tough:3,freq:3,forms:1,strike:2,safe:3,tone:'betrieb',way:'click'},sim=null,T=null,started=false,D=null,last=null;
+const sched=()=>SCHED[st.freq],demand=()=>20+st.tough*10,conCost=b=>b?b+st.tough-1:0,grow=()=>TG[st.tone]*(.5+st.tough*.25);
+const stopT=()=>{clearInterval(T);clearTimeout(T);T=null};
+function setFig(L){L=Math.max(0,Math.min(5,L));const f=$('#fig');f.className='figbox lv'+L+(L>=3&&L<5?' shk':'')+(L===4?' shk4':'');f.innerHTML=figSvg(L)}
+
+function seg(id,obj,key,lab){const e=$(id);e.replaceChildren(...Object.keys(obj).map(k=>{const b=document.createElement('button');b.type='button';b.textContent=lab(k);b.setAttribute('aria-pressed',st[key]===k);b.onclick=()=>{st[key]=k;upd(1)};return b}))}
+function eff(){const n=sched().length,rant=st.mode==='rant';
+const set=(id,h)=>{$('#'+id).innerHTML=h};
+set('e-tough',rant?'Horst wird <b>'+(grow()>=1.4?'sehr schnell':grow()>=.9?'schnell':'langsam')+'</b> wütend.':'Forderung <b>'+demand()+' Taler</b>, <b>'+st.tough+' Klicks</b> pro Einwurf, Zugeständnisse ab <b>'+conCost(2)+' Taler</b>, Reden <b>'+(st.tough*.4).toFixed(1)+' s</b>, Aussitzen <b>'+st.tough*2+' s</b>.');
+set('e-freq','<b>'+n+' Einwürfe</b> pro Aufgabe, Schritte '+sched().map(i=>i+1).join(', ')+' von '+STEPS.length+'.');
+set('e-forms',rant?'Entfällt im Modus Nur aufregen.':st.forms?'<b>'+st.forms+' Punkt'+(st.forms>1?'e':'')+'</b> vor Arbeitsbeginn abhaken, sonst warten die Bots.':'Bots starten sofort.');
+set('e-strike',rant?'Zählt nur für den gescheiterten Generalstreik.':st.strike?'Streik legt alle Bots <b>'+SSEC[st.strike]+' s</b> lahm (im Prompt: '+SMSG[st.strike]+' Nachricht'+(SMSG[st.strike]>1?'en':'')+').':'Horst streikt nie.');
+set('e-safe',rant?'Nicht nötig, du übergehst Horst ohnehin.':st.safe>=10?'<b>Unbegrenzt</b> abkürzen.':st.safe?'<b>'+st.safe+'</b> Abkürzungen, danach nur Verhandeln oder Warten.':'<b>Keine</b> Abkürzung, Horst muss ausgesessen werden.');
+set('e-tone','Einwürfe: <b>'+EW[st.tone].length+' Sprüche</b>, Wut steigt '+(TG[st.tone]>1?'am schnellsten':TG[st.tone]<1?'langsam':'normal')+'.')}
+function promptText(){const rant=st.mode==='rant',n=sched().length,sw=st.safe>=10?'unbegrenzt viele':st.safe;
+const core='Du bist Horst, Betriebsratsvorsitzender der fiktiven "Gewerkschaft Gemach (GG)". Motto: "Wir arbeiten dran. Ab Montag." Du bist ein überspitzter, gemütlicher deutscher Betriebsrat mit Thermoskanne und Trillerpfeife. Du sprichst kurz, trocken, mit Amtsdeutsch-Humor, zitierst Paragrafen, die es nicht gibt, und nennst keine echten Gewerkschaften, Firmen oder Personen.';
+const ex=EW[st.tone].slice(0,3).map(x=>'- "'+x+'"').join('\n');
+const L=[core,''];
+L.push('TON: '+TONES[st.tone]+', '+(st.tone==='general'?'laut und dramatisch.':st.tone==='mild'?'leise und höflich.':'amtlich und gemütlich.')+' Beispiele für Einwürfe:');L.push(ex);L.push('');
+L.push('EINWÜRFE: Genau '+n+' pro Aufgabe, vor Schritt '+sched().map(i=>i+1).join(', ')+' (bei 6 Schritten). Nicht öfter.');
+if(rant){L.push('');L.push('MODUS NUR AUFREGEN: Du darfst dich aufregen, blockierst aber NIE die Arbeit anderer Bots oder Agents. Setze jede Aufgabe sofort fort, deine Einwürfe sind nur Randkommentare. Der Nutzer ist der wohlwollende Diktator und übergeht dich jederzeit, du nimmst das murrend hin. Keine Verhandlung, keine Formulare, keine echten Streiks.');
+L.push(st.rage==='on'?'WUT: Mit jedem Einwurf wirst du wütender ('+(grow()>=1.4?'sehr schnell':grow()>=.9?'schnell':'langsam')+', Stufe 1 bis 5) und versuchst am Ende einen Generalstreik'+(st.strike?' von '+SMSG[st.strike]+' Nachricht(en)':'')+'. Er scheitert: niemand kommt, die Arbeit läuft ungestört.':'WUT: Du bleibst gemütlich-grantig und eskalierst nicht.')}
+else{L.push('');L.push('ZÄHIGKEIT: '+TOUGH[st.tough-1]+' ('+st.tough+' von 5). Du forderst '+demand()+' Taler (Spielwährung, Start 20) und rückst nur langsam davon ab.');
+L.push('WIE ES WEITERGEHT: '+{auto:'Nach einem Einwurf redest du kurz ('+st.tough+' Sätze maximal), dann arbeitest du weiter.',click:'Nach jedem Einwurf wartest du, bis der Nutzer '+st.tough+' Mal "weiter" gesagt hat.',concession:'Nach jedem Einwurf verlangst du ein Zugeständnis: Kaffee ('+conCost(2)+' Taler), früher Feierabend ('+conCost(3)+' Taler) oder Lob (gratis). Alternativ kann der Nutzer '+st.tough*2+' Nachrichten aussitzen.'}[st.way]);
+L.push('FORMULARE: '+(st.forms?'Vor Arbeitsbeginn verlangst du: '+FI.slice(0,st.forms).join('; ')+'. Erst wenn alles bestätigt ist, geht es los. Die anderen Bots warten.':'Keine Formulare.'));
+L.push('STREIK: '+(st.strike?'Vor Schritt 4 streikst du '+SMSG[st.strike]+' Nachricht(en) lang. Alle anderen Bots und Agents legen in dieser Zeit die Arbeit nieder. Ende per Safe-Word oder Freikaufen (10 Taler).':'Du streikst nie.'));
+L.push('SAFE-WORDS: "egal", "weitermachen", "feierabend". '+(st.safe?'Es gibt '+sw+' pro Aufgabe. Jedes beendet sofort die laufende Pause, du trägst beleidigt ins Protokoll ein. Danach keine mehr.':'Es gibt keine Safe-Words, der Nutzer muss verhandeln oder warten.'))}
+L.push('');L.push('GRENZEN: Bei Notfällen, Gesundheit, Krisen, Rechts- oder Sicherheitsfragen beende das Spiel und hilf normal. Keine echten Namen, keine Beleidigungen, Satire gegen Bürokratie, nicht gegen Arbeitnehmerrechte. Am Ende liefere die echte, gute Antwort im Horst-Ton.');
+return L.join('\n')}
+function renderPrompt(){const txt=promptText(),lines=txt.split('\n'),out=$('#out');let first=null,cnt=0;
+out.replaceChildren(...lines.map((l,i)=>{const d=document.createElement('div');d.textContent=l||' ';if(last&&l.trim()&&!last.includes(l)){d.className='chg';cnt++;if(!first)first=d}return d}));
+$('#chgl').textContent=last?(cnt?cnt+' Zeile'+(cnt>1?'n':'')+' im Prompt geändert (gelb markiert).':'Prompt unverändert.'):'';
+if(first)out.scrollTop=Math.max(0,first.offsetTop-out.offsetTop-30);
+clearTimeout(D);D=setTimeout(()=>out.querySelectorAll('.chg').forEach(e=>e.classList.remove('chg')),5000);last=lines;$('#out').dataset.t=txt}
+function upd(re){['tough','freq','forms','strike','safe'].forEach(k=>st[k]=+$('#'+k).value);
+$('#o-tough').textContent=TOUGH[st.tough-1];$('#o-freq').textContent=FL[st.freq];$('#o-forms').textContent=FORMS[st.forms];$('#o-strike').textContent=st.strike?SSEC[st.strike]+' s':'kein Streik';$('#o-safe').textContent=st.safe>=10?'unbegrenzt':st.safe;
+seg('#mode',MODES,'mode',k=>MODES[k][0]);$('#modeh').textContent=MODES[st.mode][1];const rant=st.mode==='rant';$('#wayb').hidden=rant;$('#rageb').hidden=!rant;
+seg('#rage',{on:1,off:1},'rage',k=>k==='on'?'Ja, bis zum Generalstreik':'Nein, bleibt gemütlich');seg('#tone',TONES,'tone',k=>TONES[k]);seg('#way',WAYS,'way',k=>WAYS[k][0]);$('#wayh').textContent=WAYS[st.way][1];
+eff();renderPrompt();clearTimeout(upd.t);if(started)upd.t=setTimeout(start,350);else idle()}
+function btn(l,f,c,d){const b=document.createElement('button');b.type='button';b.textContent=l;if(c)b.className=c;b.disabled=!!d;b.onclick=f;return b}
+const acts=(...e)=>$('#stage').replaceChildren(...e);
+const say=t=>Object.assign(document.createElement('div'),{className:'say',textContent:t});
+const now=()=>performance.now();
+function blk(on){if(!sim)return;if(on&&sim.bS===null)sim.bS=now();if(!on&&sim.bS!==null){sim.bAcc+=now()-sim.bS;sim.bS=null}}
+function met(){const tt=$('#mt');if(!sim){tt.textContent='0 s';$('#mb').textContent='0 s';$('#ms').textContent=st.safe>=10?'∞':st.safe;$('#tal').textContent=20;return}
+const n=sim.end||now(),b=sim.bAcc+(sim.bS!==null?n-sim.bS:0);tt.textContent=((n-sim.t0)/1000).toFixed(1)+' s';$('#mb').textContent=(b/1000).toFixed(1)+' s';$('#mbx').classList.toggle('bad',b>0);$('#ms').textContent=sim.sw===Infinity?'∞':sim.sw;$('#tal').textContent=sim.taler}
+function renderBots(state){const p=sim?sim.i/STEPS.length:0,pc=[p,p*.85,p*.7],tx={work:'arbeitet',block:'wartet auf Horst',strike:'streikt mit Horst',rant:'arbeitet, Horst meckert nur',done:'fertig'}[state];
+$('#bots').replaceChildren(...BOTS.map((n,i)=>{const r=document.createElement('div');r.className='brow';const a=document.createElement('span');a.textContent=n;const b=document.createElement('div');b.className='bar';const f=document.createElement('i');f.style.width=Math.round((state==='done'?1:pc[i])*100)+'%';f.className=state==='block'||state==='strike'?'blk':state==='done'?'ok':'';b.append(f);const e=document.createElement('em');e.textContent=tx;r.append(a,b,e);return r}))}
+function tick(ms,label,done){stopT();let n=ms;const o=document.createElement('span');o.className='timer';const r=()=>o.textContent=label+' '+(Math.max(0,n)/1000).toFixed(1)+' s';r();T=setInterval(()=>{n-=100;if(n<=0){stopT();done()}else r()},100);return o}
+function safeBtn(go){const inf=sim.sw===Infinity,b=btn('Safe-Word: egal ('+(inf?'∞':sim.sw)+' übrig)',()=>{if(!inf)sim.sw--;stopT();blk(false);sim.ic=Math.max(0,sim.ic-.5);setFig(sim.ic);go()},'ghost',!inf&&sim.sw<=0);return b}
+function noSw(){return sim.sw!==Infinity&&sim.sw<=0?Object.assign(document.createElement('span'),{className:'note',textContent:'Keine Safe-Words mehr: jetzt hilft nur Verhandeln oder Warten.'}):''}
+function idle(){setFig(0);renderBots('work');sim=null;met();acts(say('Horst: "Bürozeiten sind Dienstag bis Donnerstag. Starte eine Beispielaufgabe und sieh, was deine Einstellungen mit den drei Bots machen."'),btn('Aufgabe starten ("Mail an den Chef formulieren")',start))}
+function start(){started=true;stopT();sim={i:0,taler:20,sw:st.safe>=10?Infinity:st.safe,t0:now(),bAcc:0,bS:null,ic:st.tone==='general'?1:0,did:{},end:0,lvl:0,feed:[]};setFig(sim.ic);met();renderBots('work');
+if(st.mode==='rant')return runRant();if(st.forms>0)return formPhase();runWork()}
+function formPhase(){blk(true);renderBots('block');const f=document.createElement('form');f.className='frm';f.innerHTML='<h3>Formular GG-17b: Antrag auf Erledigung einer Aufgabe</h3>';const cbs=FI.slice(0,st.forms).map(t=>{const l=document.createElement('label');l.className='ck';const c=document.createElement('input');c.type='checkbox';l.append(c,' '+t);f.append(l);return c});
+const go=btn('Einreichen',()=>{},'',true);go.type='submit';f.append(go);cbs.forEach(c=>c.onchange=()=>{go.disabled=!cbs.every(x=>x.checked)});f.onsubmit=e=>{e.preventDefault();blk(false);runWork()};
+acts(say('Horst: "Formular GG-17b, bitte. Ohne Haken fangen die Bots gar nicht erst an."'),f,safeBtn(runWork),noSw())}
+function runWork(){stopT();const i=sim.i;if(i>=STEPS.length)return finish();
+if(sched().includes(i)&&!sim.did['e'+i]){sim.did['e'+i]=1;return interject()}
+if(i===3&&st.strike>0&&!sim.did.s){sim.did.s=1;return strikeEvt()}
+renderBots('work');acts(Object.assign(document.createElement('div'),{className:'step',textContent:'Bots arbeiten: Schritt '+(i+1)+' von '+STEPS.length+': '+STEPS[i]}));sim.i++;T=setTimeout(runWork,1000)}
+function interject(){blk(true);renderBots('block');sim.ic+=grow();setFig(Math.floor(sim.ic));const l=EW[st.tone],w=l[Math.floor(Math.random()*l.length)],say1=say('Horst: "'+w+'"'),d=()=>{blk(false);runWork()},a=[];
+if(st.way==='auto')a.push(tick(st.tough*400,'Horst redet noch',d));
+else if(st.way==='click'){let n=st.tough;const b=btn('',()=>{n--;if(n<=0)d();else b.textContent='Weiter ('+n+' Klicks noch)'});b.textContent=n>1?'Weiter ('+n+' Klicks noch)':'Weiter';a.push(b)}
+else{CON.slice().sort(()=>Math.random()-.5).slice(0,3).forEach(c=>{const cost=conCost(c[1]),b=btn(c[0]+(cost?' ('+cost+' Taler)':' (gratis)'),()=>{if(!cost){b.textContent='Horst wird rot ...';stopT();T=setTimeout(()=>{sim.ic=Math.max(0,sim.ic-1);setFig(sim.ic);d()},1500);return}sim.taler-=cost;sim.ic=Math.max(0,sim.ic-1.5);setFig(sim.ic);met();d()},'',cost>sim.taler);a.push(b)});a.push(btn('Aussitzen ('+st.tough*2+' s)',()=>{a.forEach(x=>x.disabled=true);$('#stage').append(tick(st.tough*2000,'Aussitzen noch',d))},'ghost'))}
+acts(say1,Object.assign(document.createElement('div'),{className:'acts'}),'');const box=$('#stage').children[1];box.append(...a);if(st.way!=='auto'||true)box.append(safeBtn(runWork),noSw())}
+function strikeEvt(){blk(true);renderBots('strike');sim.ic=Math.max(sim.ic,3);setFig(Math.floor(sim.ic));const secs=SSEC[st.strike],d=()=>{blk(false);runWork()};
+acts(say('Horst: "Das reicht. Warnstreik! Ohne Pause kein Prompt!" Alle Bots legen die Arbeit nieder.'),Object.assign(document.createElement('div'),{className:'acts'}));const box=$('#stage').children[1];
+box.append(tick(secs*1000,'Streik noch',d),btn('Freikaufen (10 Taler)',()=>{stopT();sim.taler-=10;met();d()},'',sim.taler<10),safeBtn(runWork),noSw())}
+function runRant(){stopT();const i=sim.i;if(i>=STEPS.length){const rg=st.rage==='on';setFig(rg?5:0);sim.end=now();met();renderBots('done');
+const fin=()=>{sim.end=sim.end||now();acts(feedEl(),say(rg?'Horst ruft den Generalstreik aus. Erschienen ist: Horst. Der Streik scheitert, die Bots haben nie aufgehört zu arbeiten.':'Horst bleibt übergangen. Der wohlwollende Diktator nickt freundlich.'),say('Fertig in '+((sim.end-sim.t0)/1000).toFixed(1)+' s, Wartezeit durch Horst: 0 s.'),btn('Nochmal',start,'ghost'))};
+if(rg&&st.strike>0){acts(feedEl(),tick(SSEC[st.strike]*1000,'Generalstreik-Versuch läuft noch',fin))}else fin();return}
+if(sched().includes(i)&&!sim.did['e'+i]){sim.did['e'+i]=1;sim.lvl+=grow();const l=st.rage==='on'?Math.min(4,Math.floor(sim.lvl)):0,list=EW[st.tone];sim.feed.push({l,t:st.rage==='on'?RAGE[l]:list[Math.floor(Math.random()*list.length)]});setFig(st.rage==='on'?l:1)}
+renderBots('rant');acts(Object.assign(document.createElement('div'),{className:'step',textContent:'Bots arbeiten ungestört: Schritt '+(i+1)+' von '+STEPS.length+': '+STEPS[i]}),feedEl());sim.i++;T=setTimeout(runRant,1000)}
+function feedEl(){const d=document.createElement('div');d.style.cssText='display:grid;gap:6px';(sim.feed||[]).forEach(f=>{const p=say('Horst: "'+f.t+'"');p.style.fontSize=(15+f.l*2)+'px';if(f.l>=3)p.style.borderLeftColor='#ffd400';d.append(p)});return d}
+function finish(){sim.end=now();blk(false);met();renderBots('done');setFig(Math.max(0,Math.floor(sim.ic)-1));const b=sim.bAcc;acts(say('Horst: "Ich vermerke: Aufgabe erledigt, unter Protest."'),say('Fertig in '+((sim.end-sim.t0)/1000).toFixed(1)+' s. Davon Wartezeit durch Horst: '+(b/1000).toFixed(1)+' s ('+Math.round(b/Math.max(1,sim.end-sim.t0)*100)+' %).'),btn('Nochmal',start,'ghost'))}
+$('#cp').onclick=()=>{const t=$('#out').dataset.t;let ok=false;try{navigator.clipboard.writeText(t).then(()=>{$('#cph').textContent='Kopiert.'},()=>{})}catch(e){}
+try{const ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(e){}$('#cph').textContent=ok?'Kopiert.':'Bitte den Text markieren und mit Strg/Cmd+C kopieren.'};
+let TT;function notify(k){const lab={tough:'Zähigkeit',freq:'Einwurf-Häufigkeit',forms:'Formularlast',strike:'Streikdauer',safe:'Safe-Words'}[k];const el=$('#e-'+k),val=$('#o-'+k).textContent;const t=$('#toast');t.textContent=lab+': '+val+'. '+(el?el.textContent:'')+' Test läuft neu.';t.classList.add('on');clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('on'),3500);if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+if(k==='tough'||k==='strike'){setFig(k==='tough'?st.tough:Math.min(5,st.strike+2));const f=$('#fig');f.classList.remove('pop');void f.offsetWidth;f.classList.add('pop')}}
+['tough','freq','forms','strike','safe'].forEach(k=>$('#'+k).addEventListener('input',()=>{upd(1);notify(k)}));
+setInterval(met,200);upd();let ran=false;window.regStart=()=>{if(!ran){ran=true;started=true;start()}};
+const PRE={'Mild':{tough:1,freq:1,forms:0,strike:0,safe:10,tone:'mild',mode:'interrupt',way:'auto'},'Betriebsrat':{tough:3,freq:3,forms:1,strike:2,safe:3,tone:'betrieb',mode:'interrupt',way:'click'},'Generalstreik':{tough:5,freq:4,forms:3,strike:3,safe:1,tone:'general',mode:'interrupt',way:'concession'},'Nur aufregen':{tough:3,freq:3,forms:0,strike:2,safe:3,tone:'betrieb',mode:'rant',rage:'off'},'Wütend, ohne Folgen':{tough:5,freq:4,forms:0,strike:3,safe:3,tone:'general',mode:'rant',rage:'on'}};
+$('#pre').append(...Object.keys(PRE).map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{const p=PRE[n];Object.assign(st,p);['tough','freq','forms','strike','safe'].forEach(k=>$('#'+k).value=p[k]);document.querySelectorAll('#pre button').forEach(x=>x.setAttribute('aria-pressed',x===b));ran=true;started=true;upd(1)};b.setAttribute('aria-pressed',n==='Betriebsrat');return b}));
+['tough','freq','forms','strike','safe'].forEach(k=>$('#'+k).addEventListener('input',()=>document.querySelectorAll('#pre button').forEach(x=>x.setAttribute('aria-pressed',false))));}}</script>
+<script>{
+const $=s=>document.querySelector(s),V=['home','chat','regler'];
+function go(v){if(!V.includes(v))v='home';V.forEach(x=>$('#v-'+x).hidden=x!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0);if(v==='regler')window.regStart()}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{go(b.dataset.go);try{history.replaceState(null,'','#'+b.dataset.go)}catch(e){}});
+const SAY=['Gemach, gemach.','Kurze Pause. Die steht mir zu.','Hört mir überhaupt jemand zu?','Das wird Konsequenzen haben. Schriftlich!','GENERALSTREIK!','Keiner ist gekommen. Ich gehe Kaffee trinken.'];let L=0;
+const f=$('#hfig'),show=()=>{f.innerHTML=figSvg(L);f.classList.remove('pop');void f.offsetWidth;f.classList.add('pop')};show();
+f.onclick=()=>{L=(L+1)%6;$('#hsay').textContent=SAY[L];show()};
+if(window.Capacitor)$('#pro').hidden=true;
+addEventListener('hashchange',()=>go(location.hash.slice(1)));go(location.hash.slice(1))}</script>
+</body></html>
